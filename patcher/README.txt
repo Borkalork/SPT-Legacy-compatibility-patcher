@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V21
+SPT 5.0 COMPATIBILITY PATCHER — V28
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,19 +8,207 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V21 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V28 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
    confirm once.
 5. The launcher checks every detected supported installed mod, repairs
-   and installs supported changes, then builds the preview client plugin.
+   and installs supported changes, then builds the material / preview client plugin.
 6. Launch SPT normally. Test semi-auto, full-auto, burst (where supported),
    ADS, inspections, trader and gunsmith weapon previews.
+   Inspect the previously pink items and search BepInEx/LogOutput.log
+   for MATERIAL REPAIRED, MATERIAL CHECKED, and MATERIAL REVIEW.
 
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V28 — LEGACY HANDS LAYER COMPATIBILITY (ADS AND BIPOD)
+====================================================
+The supplied SPT 5.0 GameAssembly.dll confirms both Idling.SetAiming
+and FirearmController.ToggleBipod depend on FirearmsAnimator.IsIdling.
+That routine checks current animation-state names at layer 0.
+Both supplied EVOLYS original controllers have an empty Base Layer
+at 0 and a valid Hands.IDLE state at layer 1.
+
+The scanner now identifies that exact layout in uniquely associated
+mod weapon controllers, and includes it in the client target list.
+The independent client plugin checks the installed GameAssembly SHA-256
+and exact native method identities, verifies the live mod prefab/controller,
+and redirects only IsIdling's original CurrentStateNameIs layer-0 query
+to layer 1. The game still evaluates the original state names, return values,
+movement, malfunction, overlap, bipod attachment and operation restrictions.
+No weapon stats, animation clips, layer order, base-game files or third-party
+plugin code are changed. Nonmatching builds or layouts are preserved.
+
+BepInEx LogOutput.log shows HANDS-GATE VERIFIED, REDIRECT, STATE, IDLE
+and BIPOD results. The previous category, shader, orientation, audio,
+optic, quest and other fixes remain in Repair & install all.
+This is a source-level and real-asset validated candidate, not a live
+Windows/Unity gameplay test. Actual bipod animation/event behavior
+may require further verification after the native idle gate passes.
+
+V27 — CLIENT BUILD HOTFIX
+-------------------------
+The user's actual V26 compiler reported CS0012 for the unrelated
+IBitStream MongoID constructor overload and CS0117 for the unavailable
+Paths.ConfigPath API. V27 resolves MongoID(string) by exact reflection
+and optionally references the locally installed BitPacking.dll if
+present. The runtime reference path is derived from the verified
+Assembly-CSharp.dll interop parent (BepInEx/config), not from the
+unavailable BepInEx property. No game assets or native aiming state
+are modified by these changes.
+
+All V26 category discovery and V25 material recovery remain in the same
+one-click launcher. The runtime plugin is still built on the user's
+machine and the previous working plugin is kept if compilation fails.
+Actual Windows build and live ADS verification remain pending.
+
+V26 — EVOLYS CATEGORY DISCOVERY AND ADS VERIFICATION
+----------------------------------------------------
+The user's V25 texture recovery works; both EVOLYS variants still
+reject ADS. The earlier actual comparison logs show EVOLYS loaded
+as MachineGunTemplate and the working vanilla M60 loaded as
+LmgTemplate. Both guns have valid aim transforms and the native
+aiming input reaches Idling.SetAiming. The native belt-gun check
+also inspects the weapon's class. This is a category/creation
+compatibility problem to investigate, not a reason to force ADS.
+
+V26 extends the V21 category repair to discover relocated stock
+database files, validate the exact reference M60 prefab if the
+stock category label differs, and report unresolved category
+candidates prominently. It changes only the old parentId for
+exact clone definitions with a verified category and mod manifest.
+
+If no verified local stock database is readable, V26's independent
+client plugin reads the ONE stock M60 template from the game's
+loaded registry, recording its actual LmgTemplate parent, stock
+prefab, and local interop fingerprint into BepInEx/config.
+It never changes any gameplay state or exports the stock database.
+If the registry hook cannot read the template, equip the vanilla
+M60 once and tap ADS; its existing comparison hook captures it.
+Close SPT and run the SAME Repair & install all button again.
+The launcher validates that reference against the current client
+assembly before using it. Conflicting references prevent changes.
+
+Watch SUMMARY.txt for "2 weapon categories" (or the unresolved
+category count) and the client log for CATEGORY VERIFIED and the
+new templateParent/weaponRuntimeType values. If both EVOLYS are
+already categorized as LmgTemplate yet still cannot aim, submit
+the updated log: this repair does not bypass native restrictions
+or promise to fix every alternative failure.
+
+All V25 runtime material/shader code and existing preview, audio,
+animation, quest and server stages are retained. The source and
+actual EVOLYS JSON migration were tested offline; no Windows
+Unity run or live V26 ADS result verified here.
+
+V25 — MULTI-PACK MATERIAL / SHADER RECOVERY
+---------------------------------------------
+The latest actual client log confirms Epic and WTT assets are loading.
+The actual prior WTT-Armory report shows legacy Epic shader names
+without unique Unity 6 replacements. Bright magenta models generally
+indicate a shader failure, not a missing texture file.
+
+The same one-click repair now adds a runtime material recovery stage to
+the existing independent client plugin. Data-only manifest keys and
+item definitions identify mod assets, including Epic. Native item
+factory/pool and icon/preview hooks use exact SPT 5.0 method signatures
+verified against the supplied client metadata. Working shaders remain
+untouched. When an unsupported/error shader is detected on a mod item,
+the plugin tries a supported stock opaque shader on a runtime copy
+only if the original albedo can be recovered, retaining compatible
+original normal and metallic maps. Transparent, optical, emissive,
+cutout and ambiguous masked materials are deliberately left for review.
+Visual appearance may differ from the original custom shader.
+The new per-mod icon hash refreshes relevant previously cached icons.
+No original bundles or third-party client DLLs are modified by this
+runtime stage. Existing server, quest, animation, audio, preview and
+ADS repairs remain in the same launcher.
+
+Actual shader fallback names and factory method signatures verified
+from the supplied SPT files; static tests only. The client DLL builds
+on the user's machine against the local API; live recovery is not
+verified here. If an item remains pink, the MATERIAL log lines identify
+why or whether the hook recognized a failed shader.
+
+V24 — EPIC AIO QUEST SCHEMA MIGRATION
+-------------------------------------
+V23 successfully installed Epic's server DLL on the user's PC.
+The next actual server error was deserialization of BadgerQuests.json,
+which omitted required failMessageText, note, declinePlayerMessage,
+and changeQuestMessageText fields.
+
+V24 adds only missing quest-schema fields in recognized Epic
+db/CustomQuests/<trader>/Quests JSON definitions. It uses quest-ID
+localization keys, the pattern verified in all 866 quests of the user's
+SPT 5.0 reference, plus the six previously verified EFT schema defaults.
+The actual supplied BadgerQuests.json contains five quest definitions;
+four need a total of 24 added fields. Existing values, objectives,
+rewards, translations, item IDs and original mod identity are preserved.
+If a localization entry is missing, the key may appear as text.
+
+A single staged transaction handles the server DLL (only when needed)
+and the quest files. All originals are backed up and registered for
+Restore. A previously repaired DLL is not rewritten unnecessarily.
+An invalid layout or failed dependency check prevents installation.
+The Epic quest-only advanced mode also supports this schema.
+
+Actual Badger JSON migration, install/restore in a temporary directory,
+and all 20 automated tests passed. Live server and game asset validation
+remain pending. Epic bundles, client plugins, and save profiles are not
+altered by this profile.
+
+V23 — EPIC AIO SERVER BOOLEAN API MIGRATION
+------------------------------------------
+The real V22 installation report identified only three incompatible
+SPT Core member references: Slot.Required, TemplateItemProperties.
+CanSellOnRagfair, and TemplateItemProperties.ExaminedByDefault.
+The uploaded Epic 5.0.5 DLL uses Nullable<bool> for all three.
+
+V23 recognizes the exact original DLL fingerprint and checks the
+actual installed Core assembly for the corresponding bool members.
+It preserves the false values of the two setters, and preserves the
+optional-slot test: null paths are false and a present non-required
+slot is true. This is a narrow IL and metadata compatibility change,
+not a version-only dependency override. It verifies all changed
+references, call sites, branch targets, and unchanged method sizes.
+The normal strict target API validation is then run again on the
+migrated DLL before it can be staged and installed.
+
+If the current installed Core does not expose all three expected
+bool signatures, or the original DLL differs and still fails API
+checks, the patcher refuses to install it and writes a report.
+This is tested against the actual old DLL with simulated target API
+signatures; live SPT 5.0 target checks are performed on your PC.
+
+No changes to Epic assets, client DLLs or saved profiles. Other
+WTT-style repairs and the existing backup/restore flow are retained.
+
+V22 — EXPERIMENTAL EPIC'S ALL IN ONE SERVER SUPPORT
+--------------------------------------------------
+Automatically recognizes EpicsAIO.dll (or the extracted Epic AIO
+folder), preserves its original GUID, and checks all used SPT and
+CommonLib assembly references against the actual installed target
+assemblies. It does not force old dependencies to load. The supplied
+5.0.5 DLL declares SPT ~4.1.0, CommonLib ~3.0.4. The intended
+validated metadata updates are ~5.0.0 and ~4.0.0 respectively.
+
+The actual supplied Epic DLL's CommonLib references were checked
+against the actual 4.0.0 CommonLib: all eight types and 14 members
+matched. Actual SPT 5.0 server assemblies are needed for remaining
+API checks. If any target/ref is missing or unverified, no replacement
+is made. Server compatibility is not an in-game success guarantee.
+
+One-button repair of an installed Epic mod stages and verifies only
+its server DLL, saves an original DLL backup, and registers that backup
+for Restore. No multi-GB copy required. External folders and the CLI
+stage a DLL in the report directory rather than installing it.
+Epic's licensed assets and separate client shader component remain
+untouched. This profile does NOT repair Epic's shaders, sounds,
+animations, icons or ADS, and does not guarantee TCF recognition.
+The other WTT-style repair stages are retained as before.
 
 V21 — VERIFIED STOCK CATEGORY MIGRATION FOR LEGACY MACHINE GUNS
 ---------------------------------------------------------------

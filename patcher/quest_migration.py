@@ -23,6 +23,9 @@ DEFAULTS = {
     "arenaLocations": [],
     "acceptanceAndFinishingSource": "eft",
 }
+# Verified in all 866 quests in the user's SPT 5.0 reference.
+# These are localization keys, not invented quest text.
+LOCALIZED_FIELDS = ("failMessageText", "note", "declinePlayerMessage", "changeQuestMessageText")
 SKIP_DIRS = {"locales", "locale", "questassort", "images"}
 SKIP_FILES = {"questsidedata.json", "questside.json"}
 
@@ -66,7 +69,7 @@ def entries(document):
             return list(document.values())
     raise ValueError("unrecognized quest JSON layout (expected quest, quest array, or ID-keyed quest map)")
 
-def migration(document):
+def migration(document, *, localized_required=False):
     """Return the migrated document and per-quest added fields. Fail closed on ambiguity."""
     target = copy.deepcopy(document)
     original_entries = entries(document)
@@ -78,9 +81,12 @@ def migration(document):
         if qid in seen:
             raise ValueError(f"duplicate quest ID {qid}")
         seen.add(qid)
-        absent = [key for key in DEFAULTS if key not in q]
+        defaults = dict(DEFAULTS)
+        if localized_required:
+            defaults.update({field: qid + " " + field for field in LOCALIZED_FIELDS})
+        absent = [key for key in defaults if key not in q]
         # Validate the known schema without overriding existing values.
-        for key, default in DEFAULTS.items():
+        for key, default in defaults.items():
             if key in q and type(q[key]) is not type(default):
                 raise ValueError(f"{qid}: {key} has unexpected type {type(q[key]).__name__}")
         if not absent:
@@ -89,7 +95,7 @@ def migration(document):
         if q.get("progressSource", "eft") != "eft" or q.get("acceptanceAndFinishingSource", "eft") != "eft" or any(q.get(k, []) for k in ("rankingModes", "gameModes", "arenaLocations")):
             raise ValueError(f"{qid}: nonstandard/Arena quest missing fields; manual review required")
         for key in absent:
-            q[key] = copy.deepcopy(DEFAULTS[key])
+            q[key] = copy.deepcopy(defaults[key])
         changes.append({"id": qid, "added_fields": absent})
         assert {k:v for k,v in q.items() if k not in absent} == original
     return target, changes
@@ -116,7 +122,18 @@ def checked_path(root, relative):
     p.resolve().relative_to(root.resolve())
     return p
 
-def plan(root):
+def epic_quest_path(relative):
+    # Epic loads db/CustomQuests/<trader>/Quests/*.json. Only this
+    # definition layout is eligible; don't rewrite locales or assort data.
+    rel = Path(relative)
+    parts = tuple(p.casefold() for p in rel.parts)
+    return (not rel.is_absolute() and ".." not in rel.parts and
+            parts[:2] == ("db", "customquests") and "quests" in parts[2:-1]
+            and rel.suffix.lower() == ".json"
+            and not any(p in SKIP_DIRS for p in parts[2:-1])
+            and rel.name.casefold() not in SKIP_FILES)
+
+def plan(root, *, localized_required=False, quest_dirs_only=False):
     """Read all relevant source JSONs; return plan and report-safe details."""
     root = Path(root).resolve()
     base = checked_path(root, Path("db") / "CustomQuests")
@@ -139,6 +156,8 @@ def plan(root):
             if not file.lower().endswith(".json") or file.casefold() in SKIP_FILES:
                 continue
             rel = (parent/file).relative_to(root)
+            if quest_dirs_only and not epic_quest_path(rel):
+                continue
             try:
                 path = checked_path(root, rel)
                 if not path.is_file() or path.stat().st_size > 64*1024*1024:
@@ -148,11 +167,11 @@ def plan(root):
                 qs = entries(document)
                 info["files_checked"] += 1
                 info["quests_checked"] += len(qs)
-                target, migrated = migration(document)
+                target, migrated = migration(document, localized_required=localized_required)
                 if migrated:
                     after = json_bytes(target, before)
                     assert load_json(after) == target
-                    repeated, again = migration(load_json(after))
+                    repeated, again = migration(load_json(after), localized_required=localized_required)
                     assert not again and repeated == target
                     changes.append(Change(rel,before,after,migrated))
                 info["files"].append({"path":rel.as_posix(),"quests":len(qs),"changes":migrated,

@@ -9,7 +9,7 @@ ID=re.compile(r"^[0-9a-f]{24}$",re.I)
 PLUGIN="SPT-WTT-PreviewCompat"
 DLL="SPT.WTT.PreviewCompat.dll"
 REQUIRED=("BepInEx.Core.dll","BepInEx.Unity.IL2CPP.dll","0Harmony.dll","Il2CppInterop.Runtime.dll","Il2Cppmscorlib.dll","UnityEngine.CoreModule.dll","Assembly-CSharp.dll")
-OPTIONAL=("BepInEx.Unity.Common.dll","Il2CppInterop.Common.dll","UnityEngine.dll","UnityEngine.AnimationModule.dll","UnityEngine.PhysicsModule.dll","UnityEngine.IMGUIModule.dll","UnityEngine.UI.dll","Il2CppSystem.dll","Il2CppSystem.Core.dll","Comfort.dll","Diz.Resources.dll")
+OPTIONAL=("BepInEx.Unity.Common.dll","Il2CppInterop.Common.dll","UnityEngine.dll","UnityEngine.AnimationModule.dll","UnityEngine.PhysicsModule.dll","UnityEngine.IMGUIModule.dll","UnityEngine.UI.dll","Il2CppSystem.dll","Il2CppSystem.Core.dll","Comfort.dll","Diz.Resources.dll","BitPacking.dll")
 
 def normal_key(s):return s.replace("\\","/").lstrip("/").casefold()
 def definitions(d):
@@ -34,13 +34,14 @@ def prefab(d):
 
 def gather(mods,rows):
     """Only installed/unchanged mods with exact inspected legacy prefab pairs."""
-    model_map={};ambiguous=set();ids=set();details=[]
+    model_map={};ambiguous=set();hands_conflicts=set();ids=set();details=[]
     for row in rows:
         if not row.get("status","").startswith(("INSTALLED","UNCHANGED","COMPLETED")) or not row.get("report"):continue
         mod=Path(mods)/row["name"];path=Path(row["report"]).with_name("REPORT.json")
         if not mod.is_dir() or not path.is_file():continue
         try:r=json.loads(path.read_text(encoding="utf-8"))
         except Exception:continue
+        if r.get("compatibility_profile")=="epics-aio":continue
         keys={}
         for entry in r.get("bundles",[]):
             if entry.get("status","").startswith("skipped"):continue
@@ -53,13 +54,14 @@ def gather(mods,rows):
                 pair=(outer.casefold(),inner.casefold());axis=target.get("axis");up=target.get("up")
                 if pair in model_map:
                     old=model_map[pair]
+                    if old.get("legacy_hands_controller")!=target.get("legacy_hands_controller"):hands_conflicts.add(pair)
                     # Retain the known pair when offline frames conflict: the live
                     # rig-marker path can still resolve it without guessing a stored axis.
                     for field,value in (("axis",axis),("up",up)):
                         if old.get(field) and value and sum(x*y for x,y in zip(old[field],value))<.97:
                             ambiguous.add(pair)
                         elif old.get(field) is None and value is not None:old[field]=value
-                else:model_map[pair]={"container":outer,"model":inner,"axis":axis,"up":up,"frame_evidence":target.get("frame_evidence")}
+                else:model_map[pair]={"container":outer,"model":inner,"axis":axis,"up":up,"frame_evidence":target.get("frame_evidence"),"legacy_hands_controller":target.get("legacy_hands_controller")}
                 keys[key].append(pair)
         found=set();item_models={}
         for rel in ("db/CustomItems","content/items"):
@@ -78,6 +80,7 @@ def gather(mods,rows):
         ids.update(found);details.append({"mod":mod.name,"bundle_keys":len(keys),"item_ids":len(found),"item_models":item_models})
     models=[]
     for k,v in sorted(model_map.items()):
+        if k in hands_conflicts:v["legacy_hands_controller"]=None
         if k in ambiguous:v.update(axis=None,up=None,frame_evidence="conflicting stored frames; live marker resolution")
         models.append(v)
     return models,sorted(ids),details
@@ -93,6 +96,9 @@ def tsv(models,ids,details=()):
         a=m["axis"];u=m.get("up")
         def fields(v):return [format(float(x),".9g") for x in v] if v else ["","",""]
         lines.append("\t".join(["M",m["container"],m["model"],*fields(a),*fields(u)]))
+        h=m.get("legacy_hands_controller")
+        if isinstance(h,str) and h and len(h)<=200 and not any(c in h for c in "\r\n\t"):
+            lines.append("\t".join(["H",m["container"],m["model"],h]))
     return "\n".join(lines)+"\n"
 
 def locate_client(installation):
@@ -139,12 +145,15 @@ def project(path,refs):
 
 def run(installation,batch,rows,apply,log):
     models,ids,details=gather(installation.mods,rows)
-    counts={"legacy_preview_models":len(models),"legacy_preview_item_ids":len(ids)}
+    from material_targets import gather as gather_materials, lines as material_lines
+    mat_names,mat_ids,mat_keys,mat_details=gather_materials(installation.mods,rows,models)
+    mat_ids=sorted(set(mat_ids)|set(ids))
+    counts={"legacy_hands_controllers":sum(bool(m.get("legacy_hands_controller")) for m in models),"legacy_preview_models":len(models),"legacy_preview_item_ids":len(ids),"material_prefab_names":len(mat_names),"material_item_ids":len(mat_ids),"material_bundle_keys":len(mat_keys)}
     folder=Path(batch)/"RUNTIME-PREVIEW";folder.mkdir()
-    write_json(folder/"TARGETS.json",{"models":models,"ids":ids,"mods":details})
-    summary=f"{len(models)} verified legacy model pairs; {len(ids)} custom item IDs"
+    write_json(folder/"TARGETS.json",{"models":models,"ids":ids,"mods":details,"material_names":mat_names,"material_ids":mat_ids,"material_mods":mat_details,"material_bundle_keys":mat_keys})
+    summary=f"{sum(bool(m.get('legacy_hands_controller')) for m in models)} verified empty-base legacy Hands controllers; {len(models)} verified legacy model pairs; {len(ids)} custom item IDs; {len(mat_names)} material prefab names; {len(mat_ids)} material item IDs"
     row={"status":"SCAN — RUNTIME PREVIEW TARGETS","summary":summary,"counts":counts,"report":str(folder/"TARGETS.json"),"backup":None}
-    if not apply or not models:return row
+    if not apply or not (models or mat_names or mat_ids):return row
     b=locate_client(installation)
     if not b:
         row.update(status="REVIEW — CLIENT INTEROP NOT FOUND",summary=summary+"; no changes to game client");return row
@@ -157,7 +166,8 @@ def run(installation,batch,rows,apply,log):
     ensure_game_closed()
     log("Compiling isolated preview compatibility plugin against this installation's SPT 5.0 client API...")
     build=folder/"build";build.mkdir()
-    shutil.copy2(Path(__file__).parent/"runtime-client/PreviewCompat.cs",build/"PreviewCompat.cs")
+    for source in ("PreviewCompat.cs","MaterialCompat.cs","CategoryReference.cs","LegacyHandsGate.cs"):
+        shutil.copy2(Path(__file__).parent/"runtime-client"/source,build/source)
     project(build/"PreviewCompat.csproj",refs)
     write_json(build/"global.json",{"sdk":{"version":version,"rollForward":"disable"}})
     (build/"NuGet.Config").write_text('<?xml version="1.0" encoding="utf-8"?><configuration><packageSources><clear/></packageSources></configuration>',encoding="utf-8")
@@ -183,11 +193,11 @@ def run(installation,batch,rows,apply,log):
     if linked(dest) or linked(dest.parent):raise ValueError("linked plugin path refused")
     stage=folder/"plugin-stage";stage.mkdir()
     shutil.copy2(target/DLL,stage/DLL)
-    (stage/"targets.tsv").write_text(tsv(models,ids,details),encoding="utf-8")
+    (stage/"targets.tsv").write_text(tsv(models,ids,details)+"\n".join(material_lines(mat_names,mat_ids,mat_keys))+"\n",encoding="utf-8")
     mark=stage/"README.txt"
-    mark.write_text("WTT Legacy Preview Compatibility. Generated by launcher V21. To disable only this independent plugin, close SPT and remove this specific folder. No other mods need disabling. See BepInEx LogOutput.log for CHECKED/REPAIRED/REVIEW and ADS.\n",encoding="utf-8")
+    mark.write_text("WTT Legacy Preview Compatibility. Generated by launcher V28. To disable only this independent plugin, close SPT and remove this specific folder. No other mods need disabling. See BepInEx LogOutput.log for CHECKED/REPAIRED/REVIEW and ADS.\n",encoding="utf-8")
     dest.parent.mkdir(exist_ok=True)
-    if dest.exists() and (not (dest/"README.txt").is_file() or not any("Generated by launcher "+v in (dest/"README.txt").read_text(encoding="utf-8") for v in ("V13","V14","V15","V16","V17","V18","V19","V20","V21"))):
+    if dest.exists() and (not (dest/"README.txt").is_file() or not any("Generated by launcher "+v in (dest/"README.txt").read_text(encoding="utf-8") for v in ("V13","V14","V15","V16","V17","V18","V19","V20","V21","V22","V23","V24","V25","V26","V27","V28"))):
         raise ValueError("unexpected existing plugin directory; no replacement attempted")
     backup=None
     temporary=dest.with_name(".preview-new-"+stamp())
@@ -216,5 +226,5 @@ def run(installation,batch,rows,apply,log):
         if old and old.exists():shutil.rmtree(old)
     finally:
         if temporary.exists():shutil.rmtree(temporary)
-    row.update(status="INSTALLED — RUNTIME TEST REQUIRED",summary=summary+"; independent renderer and ADS compatibility plugin compiled and installed; no live validation",backup=str(backup) if backup else None)
+    row.update(status="INSTALLED — RUNTIME TEST REQUIRED",summary=summary+"; independent renderer, material and ADS compatibility plugin compiled and installed; no live validation",backup=str(backup) if backup else None)
     log(row["summary"]);return row

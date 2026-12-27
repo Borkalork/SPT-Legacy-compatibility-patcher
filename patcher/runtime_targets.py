@@ -2,6 +2,7 @@
 from binary import i32,q64,astr
 from icon_port import role_objects,weapon_axis
 import math,struct
+from legacy_hands import legacy_hands_controller
 from rig_frame import measure
 
 def go_name(a,pid):
@@ -70,4 +71,7 @@ def collect(a,external_scripts=None):
                'up':list(up) if up else None,'frame_evidence':evidence,'has_pivot':go in previews,'has_aim_marker':unique_aim_marker(a,pid)}
             if t not in out:out.append(t)
         except (ValueError,IndexError,KeyError):continue
+    if len(out)==1:
+        controller=legacy_hands_controller(a)
+        if controller:out[0]["legacy_hands_controller"]=controller
     return out

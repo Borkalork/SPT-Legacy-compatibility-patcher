@@ -146,8 +146,8 @@ def semver(old,major):
  m=re.fullmatch(r'([~^]?)(\d)\.(\d)\.(\d)',old)
  if not m:return None
  return m.group(1)+str(major)+'.0.0'
-def convert_dll(path,targets,local_identity=True):
- data=Path(path).read_bytes();pe=dnfile.dnPE(data=data)
+def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None):
+ data=Path(path).read_bytes() if source_data is None else source_data;pe=dnfile.dnPE(data=data)
  if pe.net is None:raise ValueError('native DLL not converted')
  # Only pure IL, unsigned server assemblies. Never modify BepInEx client plug-ins.
  if pe.net.struct.Flags!=1:raise ValueError('not a simple unsigned IL-only assembly')
@@ -157,27 +157,40 @@ def convert_dll(path,targets,local_identity=True):
  out=bytearray(data);notes=[];common=targets.get('WTT-ServerCommonLib');failures=[]
  for r in refs:
   name=str(r.Name);old=version(r);new=TARGETS[name]
+  if strict_targets:
+   if name not in targets:raise ValueError('actual installed target assembly required: '+name)
+   try:notes.append(api_check(pe,r,targets,common))
+   except Exception as e:failures.append(str(e));continue
   if old==new:continue
   if not ((name.startswith('SPTarkov.') and old[0]==4) or (name=='WTT-ServerCommonLib' and old[0]==3)):raise ValueError(f'unexpected source assembly reference: {name} {old}')
-  try:notes.append(api_check(pe,r,targets,common))
-  except Exception as e:failures.append(str(e));continue
+  if not strict_targets:
+   try:notes.append(api_check(pe,r,targets,common))
+   except Exception as e:failures.append(str(e));continue
   if r.struct.Flags&1:raise ValueError('strong-name ref cannot be rewritten')
   off=r.struct.get_file_offset();assert bytes(out[off:off+8])==struct.pack('<4H',*old)
   out[off:off+8]=struct.pack('<4H',*new);notes.append(f'{name}: {old} → {new}')
  if failures:raise ValueError(' | '.join(failures))
  strings=metadata_strings(pe)
+ if expected_guid:
+  guid=strings.get('ModGuid',[])
+  if len(guid)!=1 or guid[0][1]!=expected_guid:raise ValueError('unexpected mod GUID; refusing specialized repair')
+  if not any(str(r.Name)=='WTT-ServerCommonLib' for r in refs):raise ValueError('expected CommonLib assembly reference missing')
+  if local_identity:raise ValueError('specialized repair must preserve the original mod GUID')
  spt=strings.get('SptVersion',[])
  if len(spt)!=1:raise ValueError('could not uniquely locate SPT metadata version string')
  index,old=spt[0];new=semver(old,5)
  if new is None or old.lstrip('~^')[0] not in ('4','5'):raise ValueError('unsupported SPT version expression '+old)
  if old!=new:us_patch(pe,out,index,old,new);notes.append('SptVersion '+old+' → '+new)
  dep=strings.get('ModDependencies',[])
+ expected_dep=[]
  for i,(off,val) in enumerate(dep):
   if val.lower()=='com.wtt.commonlib':
    if i+1>=len(dep):raise ValueError('missing CommonLib dependency range')
    idx,old=dep[i+1];new=semver(old,4)
    if new is None or old.lstrip('~^')[0] not in ('3','4'):raise ValueError('unsupported CommonLib version expression '+old)
+   expected_dep.append((idx,new))
    if old!=new:us_patch(pe,out,idx,old,new);notes.append('CommonLib dependency '+old+' → '+new)
+ if expected_guid and len(expected_dep)!=1:raise ValueError('expected one exact CommonLib metadata dependency')
  if local_identity:
   guid=strings.get('ModGuid',[]);nm=strings.get('Name',[])
   if len(guid)!=1 or len(nm)!=1:raise ValueError('could not locate unique local GUID/name')
@@ -197,6 +210,11 @@ def convert_dll(path,targets,local_identity=True):
   if str(r.Name) in TARGETS and version(r)!=TARGETS[str(r.Name)]:raise ValueError('reference verification failed')
  newstr=metadata_strings(new)
  if newstr.get('SptVersion')!=[(spt[0][0],semver(spt[0][1],5))]:raise ValueError('SPT version verification failed')
+ if expected_guid:
+  if newstr.get('ModGuid')!=strings.get('ModGuid'):raise ValueError('mod GUID verification failed')
+  actual=newstr.get('ModDependencies',[])
+  matching=[actual[i+1] for i,(_,v) in enumerate(actual[:-1]) if v.lower()=='com.wtt.commonlib']
+  if matching!=expected_dep:raise ValueError('CommonLib dependency verification failed')
  return bytes(out),notes
 def discover_targets(paths,log=lambda s:None):
  targets={}

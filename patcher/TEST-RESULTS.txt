@@ -1,3 +1,126 @@
+V28 VALIDATION — LEGACY HANDS LAYER COMPATIBILITY
+================================================
+Input evidence:
+- Actual user GameAssembly.dll SHA-256: 7bf233e173ea5b936fd1e8a78124ac1795784d9b28ed530b18f72d0fc834396f.
+- Read-only native analysis confirmed both ADS and bipod operations call FirearmsAnimator.IsIdling, which queries layer zero through ObjectInHandsAnimator.CurrentStateNameIs.
+- Actual user EVOLYS 5.56 and 7.62 controller bundles both matched the empty Base Layer and actual Hands.IDLE state at layer 1. Both exact prefab/controller associations were confirmed.
+- The fix redirects only this native state's layer argument for verified legacy controllers; it does not set the aiming/bipod result or change original clips.
+- Seven new layout/target tests passed. Python syntax compilation passed. Existing category, materials and V27 build-source regression checks passed.
+- Full test discovery ran 28 test entries; 18 passed; 10 errors were due to missing dnfile/dncil dependencies in this execution environment (Epic tests, unchanged code). No Windows .NET SDK or live game is available here.
+- MaterialCompat.cs unchanged byte-for-byte from V27; prior audio/animation/quest/optic and other compatibility code kept unchanged. Cache version bumped once to discover new layout evidence.
+- Client code checked against real supplied interop method names, signatures and native method RVAs; actual local Windows compilation and in-game ADS/bipod checks remain required.
+
+V27 VALIDATION — LOCAL CLIENT BUILD HOTFIX
+- Actual Windows V26 compiler reported CS0012 (IBitStream overload)
+  and CS0117 (two Paths.ConfigPath uses).
+- Removed direct overloaded MongoID constructor call; exact string
+  constructor is obtained through reflection. Added optional local
+  BitPacking.dll reference when present.
+- Removed both unavailable Paths.ConfigPath references; derive the
+  config directory from the same verified BepInEx/interop DLL used
+  for the category reference fingerprint.
+- 25 patcher Python tests plus 4 existing category regression tests
+  passed (29 total), including 2 new source/dependency tests.
+- Python compileall passed. V25 MaterialCompat.cs unchanged.
+- This environment does not have the complete Windows client
+  references or .NET SDK. Actual Windows compilation and ADS
+  remain unverified; a failed build leaves the existing plugin.
+
+V26 VALIDATION — EVOLYS CATEGORY DISCOVERY
+- Actual older LogOutput(7).log: EVOLYS 7.62 instantiated
+  MachineGunTemplate, ADS request reached native Idling.SetAiming
+  with valid scope, no malfunction, and exited aiming=False.
+  Stock M60 instantiated LmgTemplate and returned aiming=True.
+  Native gate checks the weapon runtime class for the reload mode.
+- Actual client metadata verified JsonType.ItemTemplates.Init(),
+  ObjectsFactory constructor with ItemTemplates, ItemTemplate
+  StringId, Parent, Prefab and node Type, and MongoID(string).
+- Five new tests verified relocated database discovery, excluded
+  mod folders, localized category labels with exact stock prefab,
+  assembly-fingerprinted live reference, rejection of conflicting
+  references and precise idempotent migration.
+- Actual supplied WeaponEvolys.json tested with a synthetic verified
+  reference: exactly two parentId fields changed; every other value
+  was identical. Original uploaded file unchanged.
+- Runtime capture and ADS behavior require Windows/SPT 5.0 live
+  validation. V25 MaterialCompat.cs unchanged byte-for-byte.
+  Category ID is never guessed and no native ADS gate bypassed.
+
+V25 VALIDATION — MULTI-PACK RUNTIME SHADER RECOVERY
+- Actual LogOutput(8).log: Epic and other packs redirect asset loads;
+  prior WTT Armory report: AK5C_Mag_Body has unknown old shader ID
+  6460779701002745770; legacy Epic Opaque and Transparent shaders
+  have no unique equivalent in the existing offline remap.
+- Actual SPT 5.0 shader catalog contains Standard, Legacy Shaders/Bumped
+  Diffuse and Legacy Shaders/Diffuse.
+- Verified actual supplied SPT 5.0 Assembly-CSharp metadata:
+  Item.get_Prefab -> EFT.ResourceKey, ResourceKey.get_path -> string,
+  ObjectsFactory.PopOrCreate(ResourceKey,PoolsCategory) -> GameObject,
+  two InstantiateWithoutPool overloads, two CreateItem overloads,
+  CreateItemUsablePrefab/CreateCleanLootPrefab/CreateLootPrefab,
+  and ItemIconCreator.PoseModelByPivot/PoseModelByBounds plus
+  IconsHash.GetItemHash(Item). Exact signature checks at runtime.
+- 18 patcher unit tests (including two new material-target manifest tests)
+  and four category regression tests passed. Python compileall passed.
+- No original asset bundle is read for runtime material target gathering;
+  only manifests and item-definition metadata. No game assets or DLLs
+  included in ZIP. Runtime clone repair is independent of asset patching.
+- Not live tested. This environment lacks full Unity/BepInEx interop and
+  the Windows .NET 10 SDK; launcher builds against the local installation,
+  keeps the older plugin on build failure, and reports runtime results.
+  Fallback shaders may change material appearance; missing or specialized
+  maps are deliberately flagged rather than replaced with invented textures.
+
+V24 VALIDATION — EPIC CUSTOM QUESTS
+- Actual user's server screenshot confirmed the four message fields.
+- Reference stock quests: 866/866 have nonempty strings matching
+  quest-ID + field-name format for all four missing message fields.
+- Actual supplied BadgerQuests.json: 5 quests, 4 migrated, 24 missing
+  fields inserted (6 previous EFT schema defaults plus message keys).
+  Checked original values are identical after removing added fields.
+- Tested actual Badger JSON on a temporary simulated installation
+  (server API check mocked), quest-only stage, installation, backup,
+  restore and repeat run. Original uploaded JSON remains unchanged.
+- 16 Epic automated tests and 4 original category regression tests
+  passed. Python compileall passed.
+- No actual Badger quest file or third-party mod assets included in ZIP.
+  SPT server startup and client gameplay not tested in this environment.
+
+V23 VALIDATION — EPIC AIO BOOLEAN MIGRATION
+- User's real V22 report: only three SPT Core members failed.
+- Actual 79,872-byte original Epic DLL: confirmed the three old
+  Nullable<bool> references and their exact call sites.
+- In-memory IL + dependency conversion of real source passed with
+  simulated SPT target signatures/API checks and REAL CommonLib 4
+  validation (8 type/14 member references). Source remains intact;
+  converted file is same length, 54 bytes different; exact GUID
+  and new dependency ranges verified.
+- Actual SPT 5 target member signatures must pass on the user's PC.
+  No actual SPT 5 Core assembly or live game available for testing here.
+- 10 Epic profile/boolean unit tests and 4 prior category regression
+  tests passed; compileall passed.
+- No transformed source DLL, stock game assets, or third-party mod
+  assets in the archive.
+
+V22 VALIDATION — EPIC AIO EXPERIMENTAL SERVER PROFILE
+- Actual supplied EpicsAIO.dll: unsigned IL, GUID com.epicrangetime.aio,
+  SPT range ~4.1.0, CommonLib range ~3.0.4.
+- Verified actual CommonLib 4.0.0 assembly: 8 type references and 14
+  member references all present. Real SPT 5.0 server assemblies are
+  not available here. Strict validation correctly rejected the missing
+  actual SPTarkov.DI target, leaving original DLL unchanged.
+- Exercised metadata rewriting of the supplied server DLL with
+  explicitly mocked (not verified) target checks. Verified the two
+  ranges and preserved original GUID, original file and DLL length.
+  No transformed Epic DLL is included in this ZIP.
+- The uploaded ExpansionStorePlusPlus.Client.dll is a distinct mod
+  (com.goldini50.expansionstoreplusplus); it is not edited.
+- 5 synthetic tests pass: discovery, read-only scan, staging/installation/
+  restore of one DLL, missing API failure, and tamper rejection.
+- 4 existing category migration regression tests pass.
+- Python compileall passes. No live SPT/Unity game test performed.
+  Epic client shaders and assets are outside this experimental profile.
+
 V21 VALIDATION
 ==============
 - Actual LogOutput(7).log: runtime 1.7.0 loaded; native gate resolves

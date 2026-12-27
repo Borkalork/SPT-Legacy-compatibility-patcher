@@ -254,6 +254,8 @@ def run_animations(mod,shader,outparent,apply=False,filter_text='',legacy_root=N
  root=Path(mod).resolve();out=Path(outparent).resolve()
  if not root.is_dir():raise ValueError('Select a mod folder containing bundles.json')
  if inside(out,root) or any(p.name.lower()=='mods' for p in [out,*out.parents]):raise ValueError('Output must be outside the selected mod and live mods directory')
+ from epic_compat import is_epic
+ if is_epic(root):raise ValueError("Epic's AIO uses protected original assets; use its server compatibility profile.")
  reject_links(root)
  _,_,files=read_manifest(root)
  terms=[x.strip().lower() for x in filter_text.replace(';',',').split(',') if x.strip()]

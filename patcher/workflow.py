@@ -41,7 +41,7 @@ def progress_summary(r):
     c=r.get("counts",{})
     if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files"
     parts=[]
-    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),
+    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),("item_categories_unresolved","unresolved weapon categories"),
                       ("remapped","animation references"),("animation_normalized","rotations"),("normalized","rotations"),
                       ("quest_fields_to_add","quest fields"),("fields_to_add","quest fields"),("dlls_changed","server DLLs"),
                       ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animations"),("unresolved","unresolved animations"),
@@ -56,11 +56,12 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     from animation_tools import run_animations
     from quest_repair import run_quest_only
     from conflicts import run_conflicts
+    from epic_compat import is_epic, run as run_epic, install_staged
     sources=[Path(p).resolve() for p in sources]
     if mode!="conflicts" and not sources and not skipped: raise SafetyError("No supported mod folders found.")
     out=require_outside(out,installation,sources)
     out.mkdir(parents=True,exist_ok=True)
-    validate_setup(installation,mode,options)
+    validate_setup(installation,"server" if mode=="full" and sources and all(is_epic(p) for p in sources) else mode,options)
     if apply: ensure_game_closed()
     batch=out/("BATCH-"+stamp());batch.mkdir()
     results=[]
@@ -68,7 +69,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V21 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V28 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
@@ -103,6 +104,31 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
         try:
             if apply: ensure_game_closed()
             plan=None
+            if is_epic(source) and job_mode in ("full","server"):
+                r,folder=run_epic(source,installation.shaders,installation.commonlib,batch,
+                    apply=apply,serverdir=installation.runtime,log=modlog)
+                status=r["status"];backup=None
+                if apply and r.get("file_repairs") and status.startswith("COMPLETED"):
+                    if auto_install and options.install_review and source.parent==installation.mods:
+                        try:
+                            install_staged(source,folder,r)
+                            status="INSTALLED — EPIC SERVER / QUESTS; REVIEW REQUIRED"
+                            # Only index a successful write. The original is independently
+                            # backed up and verified before the DLL replacement.
+                            try:backup=register_file_backup(installation,source,folder,r,"epic-server-data")
+                            except Exception as e:log("Restore registration failed; original files retained in "+str(folder/"server-backup")+": "+str(e))
+                            if not backup:backup=folder/"server-backup"
+                        except Exception as e:
+                            status="INSTALL ERROR — CHECK BACKUP"
+                            log(str(e))
+                    else:
+                        status="READY — EPIC SERVER / QUEST FILES; REVIEW REQUIRED"
+                summary=progress_summary(r)+" • Server code and recognized quest schema only; original assets and client plugin unchanged."
+                if status.startswith("FAILED"):summary+=" "+"; ".join(n for n in r["global_notes"] if n.startswith("ERROR"))
+                record(dict(name=source.name,status=status,summary=summary,report=str(folder/"REPORT.txt"),plan=None,
+                            counts=r["counts"],repair_status=r["status"],backup=str(backup) if backup else None))
+                emit("phase",(i+1,n,f"{source.name}: finished"))
+                continue
             if job_mode=="quests":
                 # No need to copy multi-GB asset packs just to migrate a few JSON files.
                 if not (source/"db"/"CustomQuests").is_dir():
@@ -176,11 +202,11 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
         # backend PNG download store. Never rotate random sptappdata images.
         try:
             from runtime_preview import run as runtime_preview
-            emit("phase",(1,1,"Installing the client-side legacy preview and ADS compatibility plugin"))
+            emit("phase",(1,1,"Installing the client-side material, preview and ADS compatibility plugin"))
             row=runtime_preview(installation,batch,results,apply,log)
-            record({"name":"Runtime trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
+            record({"name":"Runtime shader / trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
         except Exception as e:
-            record(dict(name="Runtime trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
+            record(dict(name="Runtime shader / trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
     return results,batch
 
 

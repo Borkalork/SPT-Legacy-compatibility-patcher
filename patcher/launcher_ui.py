@@ -1,4 +1,4 @@
-"""SPT 5.0 WTT Patcher V21 — guided desktop launcher."""
+"""SPT 5.0 WTT Patcher V28 — guided desktop launcher."""
 from __future__ import annotations
 import json
 import os
@@ -87,7 +87,7 @@ class Launcher:
         return outer,inner
 
     def build(self):
-        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V21")
+        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V28")
         r.configure(bg=BG)
         w=min(1180,r.winfo_screenwidth()-35);h=min(890,r.winfo_screenheight()-80)
         r.geometry(f"{max(w,860)}x{max(h,650)}")
@@ -99,7 +99,7 @@ class Launcher:
         left=tk.Frame(header,bg=NAVY);left.pack(side="left",fill="x",expand=True)
         tk.Label(left,text="SPT Compatibility Patcher",bg=NAVY,fg="white",font=(FONT,20,"bold")).pack(anchor="w")
         tk.Label(left,text="SPT 5.0  /  WTT and supported mod packs",bg=NAVY,fg="#B8CBD7",font=(FONT,10)).pack(anchor="w",pady=(2,0))
-        tk.Label(header,text="V21",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
+        tk.Label(header,text="V28",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
         body=ttk.Frame(r,padding=(16,12,16,10));body.pack(fill="both",expand=True)
 
         box,setup=self.card(body,10);box.pack(fill="x",pady=(0,10))
@@ -320,7 +320,7 @@ class Launcher:
             options=[q for q in p.iterdir() if q.is_dir() and eligible(q)]
             if len(options)==1:p=options[0]
             else:
-                messagebox.showerror("Unsupported folder","Select the extracted mod itself, containing bundles.json, bundles and a server DLL.",parent=self.root);return
+                messagebox.showerror("Unsupported folder","Select the extracted mod itself, containing bundles.json, bundles and a server DLL (or EpicsAIO.dll).",parent=self.root);return
         if "commonlib" in p.name.casefold():
             messagebox.showerror("CommonLib","CommonLib is a dependency; it is not a repair target.",parent=self.root);return
         key=str(p);self.mods[key]=(p,mod_summary(p),p.parent!=self.installation.mods);self.search.set("");self.render_mods()
@@ -371,7 +371,7 @@ class Launcher:
         identity=" Local TCF identities may change old mod GUIDs." if opts.local_identity else ""
         msg=("Repair and install ALL supported mods in this SPT installation?\n\n"
              "All repair stages run automatically. Every replaced original is backed up. A separate preview-only client plugin is built against the local SPT 5.0 API. It requires the .NET 10 SDK. "
-             "Unsupported and failed repairs are not installed.\n\n"
+             "Unsupported and failed repairs are not installed. Epic’s AIO is a server-code and quest-schema profile; its original assets and client plugin are left unchanged.\n\n"
              "Completed repairs with outstanding review warnings will also be installed; "
              "they may still need fixes."+identity+" Static checks cannot guarantee in-game compatibility.")
         if not self.confirmed_closed(msg):return

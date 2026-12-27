@@ -10,9 +10,9 @@ import quest_migration as qm
 import ads_template
 import category_migration
 from quest_repair import run_quest_only
-VERSION='0.21.0'
+VERSION='0.25.0'
 # V21 changes only item JSON; preserve compatible V20 asset scan cache.
-ASSET_CACHE_VERSION='0.20.0'
+ASSET_CACHE_VERSION='0.21.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
 from conflicts import run_conflicts
 from dependency_scan import graph_scan
@@ -70,6 +70,9 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
  root=Path(mod).resolve();shaderfile=Path(shaderfile).resolve() if shaderfile else None;outparent=Path(outparent).resolve()
  if not root.is_dir():raise ValueError('mod folder does not exist')
  if inside(outparent,root) or any(p.name.lower()=='mods' for p in [outparent,*outparent.parents]):raise ValueError('Choose an output/report directory outside the input folder and live mods directory.')
+ from epic_compat import is_epic, run as run_epic
+ if is_epic(root):
+  return run_epic(root,shaderfile,commonfile,outparent,apply=apply,serverdir=serverdir,log=log)
  reject_links(root)
  original,entries,files=read_manifest(root)
  missing=[k for k,p in files.items() if not p.is_file()]
@@ -99,9 +102,10 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   category_changes=[]
   if only!=set():
    paths=category_migration.candidate_paths(serverdir,root)
-   (stock_categories,category_ref_notes),_=shared.get("SPT 5.0 item categories",paths,lambda:category_migration.catalog(paths),log)
+   reference=category_migration.live_reference_path(serverdir)
+   (stock_categories,category_ref_notes),_=shared.get("SPT 5.0 item categories",paths+list(reference or ()),lambda:category_migration.catalog(paths,reference),log)
    category_changes,category_notes,category_count,category_candidates=category_migration.plan(root,stock_categories,files)
-   r['counts'].update(item_categories=category_count,item_category_files_changed=len(category_changes),legacy_mg_candidates=category_candidates)
+   r['counts'].update(item_categories=category_count,item_category_files_changed=len(category_changes),legacy_mg_candidates=category_candidates,item_categories_unresolved=max(0,category_candidates-category_count))
    if category_candidates or category_count:
     r['global_notes'].extend(category_ref_notes)
     for n in category_ref_notes:log(n)
