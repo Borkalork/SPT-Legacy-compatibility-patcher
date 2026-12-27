@@ -1,0 +1,220 @@
+"""Build and install the independent preview and ADS client plugin on the local SPT machine."""
+from __future__ import annotations
+import json,os,re,shutil,subprocess,hashlib
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from installer import ensure_game_closed,linked,stamp,write_json
+
+ID=re.compile(r"^[0-9a-f]{24}$",re.I)
+PLUGIN="SPT-WTT-PreviewCompat"
+DLL="SPT.WTT.PreviewCompat.dll"
+REQUIRED=("BepInEx.Core.dll","BepInEx.Unity.IL2CPP.dll","0Harmony.dll","Il2CppInterop.Runtime.dll","Il2Cppmscorlib.dll","UnityEngine.CoreModule.dll","Assembly-CSharp.dll")
+OPTIONAL=("BepInEx.Unity.Common.dll","Il2CppInterop.Common.dll","UnityEngine.dll","UnityEngine.AnimationModule.dll","UnityEngine.PhysicsModule.dll","UnityEngine.IMGUIModule.dll","UnityEngine.UI.dll","Il2CppSystem.dll","Il2CppSystem.Core.dll","Comfort.dll","Diz.Resources.dll")
+
+def normal_key(s):return s.replace("\\","/").lstrip("/").casefold()
+def definitions(d):
+    if isinstance(d,list):
+        for v in d:yield from definitions(v)
+    elif isinstance(d,dict):
+        if isinstance(d.get("overrideProperties"),dict) or isinstance(d.get("_props"),dict):
+            for k in ("_id","id","itemId","newItemId","tpl"):
+                i=d.get(k)
+                if isinstance(i,str) and ID.fullmatch(i):
+                    yield i.casefold(),d;break
+        for k,v in d.items():
+            if ID.fullmatch(k) and isinstance(v,dict):yield k.casefold(),v
+            elif k in ("items","Items","CustomItems","customItems","data") and isinstance(v,(list,dict)):
+                yield from definitions(v)
+def prefab(d):
+    props=d.get("overrideProperties",d.get("_props",{}))
+    if not isinstance(props,dict):return None
+    p=props.get("Prefab")
+    if isinstance(p,dict) and isinstance(p.get("path"),str):return normal_key(p["path"])
+    return None
+
+def gather(mods,rows):
+    """Only installed/unchanged mods with exact inspected legacy prefab pairs."""
+    model_map={};ambiguous=set();ids=set();details=[]
+    for row in rows:
+        if not row.get("status","").startswith(("INSTALLED","UNCHANGED","COMPLETED")) or not row.get("report"):continue
+        mod=Path(mods)/row["name"];path=Path(row["report"]).with_name("REPORT.json")
+        if not mod.is_dir() or not path.is_file():continue
+        try:r=json.loads(path.read_text(encoding="utf-8"))
+        except Exception:continue
+        keys={}
+        for entry in r.get("bundles",[]):
+            if entry.get("status","").startswith("skipped"):continue
+            targets=entry.get("preview_targets") or []
+            if not targets:continue
+            key=normal_key(entry["key"]);keys[key]=[]
+            for target in targets:
+                outer,inner=target.get("container"),target.get("model")
+                if not all(isinstance(x,str) and x and len(x)<=200 and not any(c in x for c in "\r\n\t") for x in (outer,inner)):continue
+                pair=(outer.casefold(),inner.casefold());axis=target.get("axis");up=target.get("up")
+                if pair in model_map:
+                    old=model_map[pair]
+                    # Retain the known pair when offline frames conflict: the live
+                    # rig-marker path can still resolve it without guessing a stored axis.
+                    for field,value in (("axis",axis),("up",up)):
+                        if old.get(field) and value and sum(x*y for x,y in zip(old[field],value))<.97:
+                            ambiguous.add(pair)
+                        elif old.get(field) is None and value is not None:old[field]=value
+                else:model_map[pair]={"container":outer,"model":inner,"axis":axis,"up":up,"frame_evidence":target.get("frame_evidence")}
+                keys[key].append(pair)
+        found=set();item_models={}
+        for rel in ("db/CustomItems","content/items"):
+            d=mod/rel
+            if not d.is_dir() or linked(d):continue
+            for f in d.rglob("*.json"):
+                if linked(f) or f.stat().st_size>20*1024*1024 or not f.resolve().is_relative_to(mod.resolve()):continue
+                try:
+                    for i,v in definitions(json.loads(f.read_text(encoding="utf-8-sig"))):
+                        k=prefab(v)
+                        if k and k in keys and keys[k]:
+                            found.add(i)
+                            if len(set(keys[k]))==1:
+                                item_models[i]=model_map[keys[k][0]]["model"]
+                except (OSError,ValueError,TypeError):continue
+        ids.update(found);details.append({"mod":mod.name,"bundle_keys":len(keys),"item_ids":len(found),"item_models":item_models})
+    models=[]
+    for k,v in sorted(model_map.items()):
+        if k in ambiguous:v.update(axis=None,up=None,frame_evidence="conflicting stored frames; live marker resolution")
+        models.append(v)
+    return models,sorted(ids),details
+
+def tsv(models,ids,details=()):
+    mapping={};conflicts=set()
+    for row in details:
+        for i,name in row.get("item_models",{}).items():
+            if i in mapping and mapping[i]!=name:conflicts.add(i)
+            mapping[i]=name
+    lines=["I\t"+i+("\t"+mapping[i] if i in mapping and i not in conflicts else "") for i in sorted(ids)]
+    for m in models:
+        a=m["axis"];u=m.get("up")
+        def fields(v):return [format(float(x),".9g") for x in v] if v else ["","",""]
+        lines.append("\t".join(["M",m["container"],m["model"],*fields(a),*fields(u)]))
+    return "\n".join(lines)+"\n"
+
+def locate_client(installation):
+    # The exact root containing the game interop. Never search unrelated disks.
+    roots=[installation.root,installation.runtime,installation.root/"SPT_Game",installation.root/"Game",installation.root/"Client",installation.root/"EFT",installation.root/"Escape from Tarkov"]
+    if installation.shaders:roots.insert(0,installation.shaders.parents[3])
+    for root in roots:
+        b=Path(root)/"BepInEx"
+        if not linked(b) and (b/"interop/Assembly-CSharp.dll").is_file():return b
+    return None
+
+def references(b):
+    refs={}
+    for n in (*REQUIRED,*OPTIONAL):
+        for d in ("core","interop","unity-libs"):
+            p=b/d/n
+            if p.is_file() and not linked(p):
+                refs[n]=p;break
+    return refs
+
+def dotnet10():
+    exe=shutil.which("dotnet")
+    if not exe and os.name=="nt":
+        p=Path(os.environ.get("ProgramFiles",r"C:\Program Files"))/"dotnet/dotnet.exe"
+        if p.is_file():exe=str(p)
+    if not exe:return None,None
+    try:
+        result=subprocess.run([exe,"--list-sdks"],capture_output=True,text=True,timeout=20)
+        versions=re.findall(r"^(10\.\d+\.\d+)\s+\[",result.stdout,re.M)
+        if versions:return exe,max(versions,key=lambda x:tuple(map(int,x.split("."))))
+    except (OSError,subprocess.SubprocessError):pass
+    return None,None
+
+def project(path,refs):
+    root=ET.Element("Project",Sdk="Microsoft.NET.Sdk")
+    g=ET.SubElement(root,"PropertyGroup")
+    for k,v in {"TargetFramework":"net10.0","AssemblyName":"SPT.WTT.PreviewCompat","OutputType":"Library","ImplicitUsings":"disable",
+                "Nullable":"disable","LangVersion":"latest","EnableDefaultCompileItems":"true","GenerateAssemblyInfo":"true","RestoreIgnoreFailedSources":"true","NuGetAudit":"false"}.items():ET.SubElement(g,k).text=v
+    item=ET.SubElement(root,"ItemGroup")
+    for name,p in sorted(refs.items()):
+        r=ET.SubElement(item,"Reference",Include=Path(name).stem)
+        ET.SubElement(r,"HintPath").text=str(p.resolve());ET.SubElement(r,"Private").text="false"
+    ET.ElementTree(root).write(path,encoding="utf-8",xml_declaration=True)
+
+def run(installation,batch,rows,apply,log):
+    models,ids,details=gather(installation.mods,rows)
+    counts={"legacy_preview_models":len(models),"legacy_preview_item_ids":len(ids)}
+    folder=Path(batch)/"RUNTIME-PREVIEW";folder.mkdir()
+    write_json(folder/"TARGETS.json",{"models":models,"ids":ids,"mods":details})
+    summary=f"{len(models)} verified legacy model pairs; {len(ids)} custom item IDs"
+    row={"status":"SCAN — RUNTIME PREVIEW TARGETS","summary":summary,"counts":counts,"report":str(folder/"TARGETS.json"),"backup":None}
+    if not apply or not models:return row
+    b=locate_client(installation)
+    if not b:
+        row.update(status="REVIEW — CLIENT INTEROP NOT FOUND",summary=summary+"; no changes to game client");return row
+    refs=references(b);missing=[n for n in REQUIRED if n not in refs]
+    if missing:
+        row.update(status="REVIEW — CLIENT BUILD REFERENCES MISSING",summary=summary+"; missing "+", ".join(missing));return row
+    exe,version=dotnet10()
+    if not exe:
+        row.update(status="REVIEW — .NET 10 SDK REQUIRED",summary=summary+"; install the .NET 10 SDK and run the launcher again (client runtime alone cannot compile)");return row
+    ensure_game_closed()
+    log("Compiling isolated preview compatibility plugin against this installation's SPT 5.0 client API...")
+    build=folder/"build";build.mkdir()
+    shutil.copy2(Path(__file__).parent/"runtime-client/PreviewCompat.cs",build/"PreviewCompat.cs")
+    project(build/"PreviewCompat.csproj",refs)
+    write_json(build/"global.json",{"sdk":{"version":version,"rollForward":"disable"}})
+    (build/"NuGet.Config").write_text('<?xml version="1.0" encoding="utf-8"?><configuration><packageSources><clear/></packageSources></configuration>',encoding="utf-8")
+    target=build/"out";env=os.environ.copy();env.update(DOTNET_CLI_TELEMETRY_OPTOUT="1",DOTNET_NOLOGO="1")
+    try:
+        opts=dict(cwd=build,capture_output=True,text=True,errors="replace",timeout=300,env=env,
+                  creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) if os.name=="nt" else 0)
+        restored=subprocess.run([exe,"restore",str(build/"PreviewCompat.csproj"),"--configfile",str(build/"NuGet.Config"),"--nologo"],**opts)
+        proc=restored
+        output=restored.stdout+"\n"+restored.stderr
+        if not restored.returncode:
+            proc=subprocess.run([exe,"build",str(build/"PreviewCompat.csproj"),"-c","Release","-o",str(target),"--no-restore","--nologo"],**opts)
+            output+="\n"+proc.stdout+"\n"+proc.stderr
+        (folder/"BUILD.txt").write_text(output,encoding="utf-8")
+        if proc.returncode or not (target/DLL).is_file():
+            row.update(status="REVIEW — CLIENT BUILD FAILED",summary=summary+"; original client left untouched; see BUILD.txt",report=str(folder/"BUILD.txt"));return row
+    except (OSError,subprocess.SubprocessError) as e:
+        (folder/"BUILD.txt").write_text(str(e),encoding="utf-8")
+        row.update(status="REVIEW — CLIENT BUILD FAILED",summary=summary+"; "+str(e),report=str(folder/"BUILD.txt"));return row
+    # Separate client plugin only. No third-party plugin DLL or base game file is replaced.
+    ensure_game_closed()
+    dest=b/"plugins"/PLUGIN
+    if linked(dest) or linked(dest.parent):raise ValueError("linked plugin path refused")
+    stage=folder/"plugin-stage";stage.mkdir()
+    shutil.copy2(target/DLL,stage/DLL)
+    (stage/"targets.tsv").write_text(tsv(models,ids,details),encoding="utf-8")
+    mark=stage/"README.txt"
+    mark.write_text("WTT Legacy Preview Compatibility. Generated by launcher V21. To disable only this independent plugin, close SPT and remove this specific folder. No other mods need disabling. See BepInEx LogOutput.log for CHECKED/REPAIRED/REVIEW and ADS.\n",encoding="utf-8")
+    dest.parent.mkdir(exist_ok=True)
+    if dest.exists() and (not (dest/"README.txt").is_file() or not any("Generated by launcher "+v in (dest/"README.txt").read_text(encoding="utf-8") for v in ("V13","V14","V15","V16","V17","V18","V19","V20","V21"))):
+        raise ValueError("unexpected existing plugin directory; no replacement attempted")
+    backup=None
+    temporary=dest.with_name(".preview-new-"+stamp())
+    old=None
+    try:
+        shutil.copytree(stage,temporary)
+        for p in stage.iterdir():
+            if p.read_bytes()!=(temporary/p.name).read_bytes():raise ValueError("client stage verification failed")
+        if dest.exists():
+            if any(linked(p) for p in dest.rglob("*")):raise ValueError("linked previous client plugin refused")
+            backup=installation.backups/(PLUGIN+"-"+stamp())
+            backup.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copytree(dest,backup)
+            for p in dest.rglob("*"):
+                if p.is_file() and p.read_bytes()!=(backup/p.relative_to(dest)).read_bytes():raise ValueError("client backup mismatch")
+            old=dest.with_name(".preview-old-"+stamp())
+            os.replace(dest,old)
+        try:
+            os.replace(temporary,dest)
+            for p in stage.iterdir():
+                if p.read_bytes()!=(dest/p.name).read_bytes():raise ValueError("client deployment verification failed")
+        except Exception:
+            if dest.exists():shutil.rmtree(dest)
+            if old and old.exists():os.replace(old,dest)
+            raise
+        if old and old.exists():shutil.rmtree(old)
+    finally:
+        if temporary.exists():shutil.rmtree(temporary)
+    row.update(status="INSTALLED — RUNTIME TEST REQUIRED",summary=summary+"; independent renderer and ADS compatibility plugin compiled and installed; no live validation",backup=str(backup) if backup else None)
+    log(row["summary"]);return row

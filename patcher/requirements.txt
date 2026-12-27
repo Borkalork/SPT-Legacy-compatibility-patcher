@@ -1,0 +1,8 @@
+UnityPy==1.25.4
+dnfile==0.18.0
+dncil==1.0.2
+lz4==4.4.5
+pyvgmstream==0.3.0
+numpy>=1.26,<3
+
+Pillow>=10,<13

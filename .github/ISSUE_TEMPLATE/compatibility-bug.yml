@@ -1,0 +1,40 @@
+name: Compatibility bug
+description: Report a reproducible legacy mod compatibility problem
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: Please provide redacted excerpts only. Do not upload original mods, game assets, credentials, or complete player profiles.
+  - type: input
+    id: versions
+    attributes:
+      label: SPT build, patcher version, and CommonLib version
+      placeholder: SPT 5.0 build ..., V21, CommonLib ...
+    validations:
+      required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Affected mod and version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include the affected item, game screen, and whether a stock item has the same problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant redacted patch-report and log excerpts
+      render: text
+    validations:
+      required: false

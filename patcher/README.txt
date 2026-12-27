@@ -1,0 +1,554 @@
+SPT 5.0 COMPATIBILITY PATCHER — V21
+=================================
+Windows 64-bit. Local WTT-style mod compatibility assistant.
+Not an official SPT or TCF product.
+
+ONE LAUNCHER — ONE REPAIR BUTTON
+--------------------------------
+1. Extract this ZIP into a new folder outside your installed mods.
+2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
+   environment from earlier versions; first-time setup requires internet.
+   V21 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+3. The launcher detects your SPT installation. If it does not, Browse
+   to the folder containing SPT_Runtime (or SPT_Runtime itself).
+4. Close Tarkov, SPT server and TCF. Click Repair & install all and
+   confirm once.
+5. The launcher checks every detected supported installed mod, repairs
+   and installs supported changes, then builds the preview client plugin.
+6. Launch SPT normally. Test semi-auto, full-auto, burst (where supported),
+   ADS, inspections, trader and gunsmith weapon previews.
+
+Every repair stage runs together. No mod selection or separate quest,
+audio, animation or icon launcher is required. The mod list is
+informational. Add folder is optional for an extracted extra asset mod.
+
+V21 — VERIFIED STOCK CATEGORY MIGRATION FOR LEGACY MACHINE GUNS
+---------------------------------------------------------------
+The user's V20 log identifies the native Idling.SetAiming rejection:
+both the stock comparison and legacy EVOLYS have the same aim mode,
+reload mode, belt classification and standing state. The stock M60
+uses LmgTemplate and ADS succeeds; the EVOLYS uses MachineGunTemplate
+and ADS is rejected. The mod explicitly overrides the stock clone's
+parent with the older machine-gun category.
+
+The SPT 5.0 item categories split into LMG and SAW. V21 reads the
+local stock templates/items.json, verifies the stock M60 and the
+category node, and detects old machine-gun-category definitions whose
+exact stock clone is now LMG or SAW. It changes only parentId to the
+clone's actual new parent. Both EVOLYS variants qualify. The same
+pass applies to other matching mods automatically; it skips unknown
+or conflicting definitions and records the reason. The handbook
+category, item IDs, stats, original sound, modes, reload settings,
+ADS flags, animation and attachments are unchanged. No game gates
+are overridden and the stock database is read-only.
+
+This is a targeted correction based on the live log, not a claim of
+verified in-game ADS success. The real stock category ID is obtained
+locally rather than embedded; the supplied EVOLYS JSON was tested
+with a synthetic reference DB. Test both EVOLYS variants after
+installation. Look for ITEM CATEGORY MIGRATION in the report and
+LmgTemplate/aiming=True in the client log. If the launcher cannot
+find the stock database, it reports REVIEW and leaves items unchanged.
+
+The user confirmed the V20 SUSAT now works. All V20 optic repairs and
+V19 orientation behavior are retained verbatim. V21 reuses the V20
+asset scan cache when fingerprints match (the new pass is JSON only).
+
+V20 — LEGACY DISCRETE OPTIC MIGRATION
+--------------------------------------
+The supplied original SUSAT bundle has two mode-specific ScopeData,
+ScopeCameraData and ScopeEffectsData graphs (Unity 2019), while the
+supplied current Elcan uses two OpticSettings components (Unity 6)
+and an expanded OpticSight schema. SUSAT has an obsolete external
+rear-lens shader ID, not present in the current base shader library.
+V20 uses the actual local stock Elcan to build validated component
+schemas and locate the correct current OpticLens shader. It migrates
+the supported discrete graph as one unit, retaining the source
+camera FOV, clip planes, enabled effects, lens/reticle transforms,
+mode connections and material values. New Unity 6-only fields use
+the verified local discrete-optic defaults. The obsolete camera
+and effects component instances are removed from the GameObject,
+object table and preload ranges, preserving script-type indices.
+The new lens shader is referenced from the user's local stock
+bundle via an explicit dependency. No stock game or mod assets
+are included in the launcher ZIP or redistributed.
+
+V20 auto-detects compatible legacy discrete scopes using the exact
+verified old decorative lens shader/material signature. Specialized
+thermal or night optics, unknown component graphs and ambiguous
+materials are preserved for review. Only SUSAT's actual supplied
+bundle has been structurally validated with the new migration;
+this is not a universal scope compatibility guarantee.
+
+Orientation and icon hash behavior from V19 were kept. At V20, ADS still
+needed evidence: the user confirms vanilla M60 can aim while standing,
+but both EVOLYS variants fail even without optics. V20's read-only
+diagnostics compare stock M60 with EVOLYS and resolve the remaining
+native gate symbols and actual weapon/template fields. No speculative
+belt-weapon classification or aiming restriction override is made.
+See TEST-RESULTS.txt for the actual static tests. No live Unity play
+test or Windows SDK compilation was available.
+
+V19 — FINAL LIVE PREVIEW AND PORTRAIT ARTWORK
+----------------------------------------------------------
+LogOutput(4).log confirms V18 actually repaired 18 distinct displayed
+grid items and 31 sprites, but skipped portrait footprints. It also
+reported corrected gunsmith axes for models still visibly vertical.
+V19 measures the actual enabled, camera-visible mesh geometry in late
+Unity frames after PositionGameObject, rather than declaring success
+from an earlier rig-axis callback. A bounded watch stops after a stable
+pose or manual rotation. It verifies projected mesh orientation and
+framing before keeping a change, and limits it to exact legacy preview
+instances. Specialized Arges previews remain excluded. If the new
+driver cannot load, the earlier preview hooks remain available.
+
+Portrait footprints now receive an independent visual-only fit:
+horizontal sprites in a portrait source canvas can be refitted, and
+the child image is rotated to follow the real inventory footprint.
+Native grid placement, slot dimensions, fire modes and model assets
+are not changed. If a view is pooled, its original presentation is
+restored. Small placeholder images are excluded from grid correction.
+
+V19 keeps the original one-button launcher and every prior repair
+stage. It upgrades the independent runtime plugin to 1.6.0; its target
+list and icon cache salt are refreshed. All changes are backed up.
+
+ADS: no aim attempt appears in LogOutput(4).log. The prior evidence
+locates the rejection within native Idling.SetAiming. V19 expands the
+read-only diagnostic to name the relevant native gate fields and log
+their actual values on an aim request. It does NOT force aiming,
+bypass restrictions, or claim EVOLYS ADS is fixed. Test both variants
+in raid and retain the latest LogOutput.log, especially the gate
+layout and controller diagnostics. No Windows Unity execution was
+available during development of this release.
+
+V18 — DISPLAYED SPRITE CORRECTION AND ACTUAL ADS REJECTION
+----------------------------------------------------------
+The supplied V17 log confirms the client loaded 129 exact model pairs and
+132 custom IDs. The native CaptureSpriteOfModel implementation is inlined:
+the hook installed but did not run. SetupScene claimed a horizontal frame
+even for several visibly vertical items. V18 no longer relies on that
+inlined capture hook. It independently checks the final sprite actually
+displayed by ItemView, including retry during the view's native Update,
+and associates compact list views with exact GetItemIcon results.
+A transparent, elongated vertical/diagonal standalone sprite in a wide
+slot is rotated, centered and fitted as a NEW UI-only sprite when its
+signed muzzle direction is sufficiently supported. The user-confirmed
+muzzle-down models have explicit exact-model evidence. Other silhouettes
+use a strong thin-end comparison; horizontal and ambiguous images are
+preserved. An output alpha-axis check must pass before replacement.
+No item slot rotation, placement, physical rig or original texture is
+changed. Pooled grid views restore their prior appearance on native
+refresh or disposal. Processing is cached and bounded.
+
+The native preview repair now measures actual camera viewport projection
+instead of relying exclusively on Transform.right/up; it accounts for
+projection roll and scale and hooks final gunsmith ResetRotator. Actual
+projected bounds must pass validation before a camera fit is accepted.
+This is not a verified live rendering result: local Unity execution is
+required. Atlases, ambiguous silhouettes, or unsupported UI paths may
+still require additional evidence.
+
+Both supplied EVOLYS definitions already have WithAnimatorAiming=false
+and share the exact clone 65fb023261d5829b2d090755. The V17 log proves
+the 7.62 variant fails while idle/ready/not malfunctioning, inside
+Idling.SetAiming, while KACPDW succeeds through the same path. V18 stops
+applying additional speculative procedural-aim overrides to other mods.
+It preserves already installed values and maintains prior native aim-
+bone discovery, animation reference repairs and original audio work.
+The native ADS gate is NOT proven fixed. Expanded read-only traces log
+the actual Idling original-run status, operation patch owners, bipod,
+stationary, fold, one-off settings and inherited item-template flags.
+A bounded diagnostic window from the already loaded 5.0 native aim
+operation plus named relative addresses is written to the local
+BepInEx log before the new detour, if safe to read. The log remains
+private; share it only when asking for further debugging, not publicly.
+No game-native memory writes, no bypass of legitimate ADS checks, no
+forced aim state and no new weapon stats.
+
+All original repair stages still run from the same Repair & install all
+button. V18 builds the independent client plugin against the actual
+local interop assemblies, backs up V13–V17 if present, and uses the
+updated V18 scan cache. See TEST-RESULTS.txt for what was and was not
+tested. V18 is a targeted repair attempt for the observed icon problems,
+not a claim of absolute in-game compatibility.
+
+V17 — HISTORICAL: NATIVE PROCEDURAL ADS MODE + FINAL ICON PRESENTATION
+---------------------------------------------------------
+The uploaded V16 live log proves ClickAim and ToggleAim reach SetAim(true)
+and IsHandsReadyToAim returns true while the firearm is idle, with no
+malfunction, inventory, blindfire or overlap flag. SetAim nevertheless
+returns without changing IsAiming. The malfunction seen later was not
+the initial cause. V16's renamed controller parameters did not fix ADS.
+
+The supplied 5.0 client metadata explicitly defines the bool
+WeaponTemplate.WithAnimatorAiming and Weapon.WithAnimatorAiming.
+V17 checks for the exact dormant ADS group in a single legacy controller,
+and requires an exact verified weapon prefab and a unique aim_camera
+marker. For a matching WTT custom clone definition, it sets the
+WithAnimatorAiming override to false if true or inherited, selecting
+the native procedural aiming path. Existing false values, unrelated
+items, invalid/ambiguous definitions and active animated ADS are left
+unchanged. Original legacy controller parameters remain intact. If
+V16 aliases were already applied, V17 verifies and restores those
+four original parameter names and hashes, without changing any other
+state or object bytes. Existing backups cover the template and bundle.
+No durability, fire modes, malfunctions, input restriction or aim
+state is forced. This is a better-targeted compatibility hypothesis,
+not a live-verified fix; the actual EVOLYS JSON was requested but
+not available for the static tests.
+
+The V16 runtime log also shows the old preview-pose hooks reporting
+horizontal/upright for several gun icons that the user reports wrong.
+V17 checks the final native IconCreatorBase.SetupScene boundary before
+sprite capture. The CaptureSpriteOfModel postfix audits the final
+sprite alpha silhouette. For horizontal grid slots only, a verified
+horizontal standalone sprite that's actually displayed with a nearly
+90/180-degree wrong rotation can be realigned at ItemView presentation.
+The adjustment is visual-only; pooled views restore their previous
+pose before native updates. Vertical slots, square/ambiguous images,
+unreadable or atlas sprites without a verified silhouette, and
+unknown item IDs are not forcibly changed. The specialised Arges
+client preview is preserved. V15's two-axis model preview repair remains
+for trader and gunsmith. Final vertical bitmap failures, model
+identification mismatches and unavailable pixel data are logged rather
+than guessed; not every possible icon failure is proven fixed.
+
+V17 replaces the V13–V16 managed client plugin, saves automatic backups,
+and uses V17-SCAN-CACHE. New runtime traces include the actual native
+WithAnimatorAiming flag, active scope index/count, AimingDevices count,
+SetAim prefix owners/ran status and underlying operations. If aiming
+remains blocked, the latest LogOutput.log and the ADS TEMPLATE entries
+in the launcher report give more precise evidence. One button runs all
+stages. No third-party client DLL or base-game file is modified.
+The added C# has not been compiled or tested inside the game here.
+
+V16 — HISTORICAL: LEGACY ANIMATED ADS CONTROLLERS + NATIVE REQUEST TRACE
+---------------------------------------------------------
+The live EVOLYS log confirms both guns already have a valid native
+sight bone at index 0. V14's sight-list discovery recovered one entry
+on the 5.56 variant, but the user still could not ADS.
+
+Both actual EVOLYS container bundles declare AimingIn, AimingOut,
+IsAimingFloat and PrevIsAimingFloatState without a single serialized
+reference in any state, transition or blend tree. No AimReady event or
+separate aim animation state was found in these controller assets.
+An animation feature advertised without a working animation path may
+cause the newer firearm controller to wait for a transition that never
+finishes. V16 automatically checks the same exact pattern in every
+supported legacy controller. It isolates the four dormant declarations
+under new same-length names only if all four are verified unreferenced.
+Original state machines, transitions, clips, defaults, sounds, aiming
+bones, and every other object are kept. Aim_angle is left alone.
+Controllers with actual aim states, parameter references, unresolved
+state behaviours, or conflicting names are not changed. The new stage
+is independent of the existing clip remapping pass. A successful static
+edit appears as REPAIRED ADS CONTROLLER and an ADS-controller count in
+the report. A second repair run is a no-op on already repaired bundles.
+
+This is a targeted compatibility hypothesis, not yet an in-game verified
+fix. The client now also logs actual native firearm-controller calls,
+including ClickAim, ToggleAim, PressingAim, SetAim, IsHandsReadyToAim,
+SetAimingInAnimator, OnAimReady and native IsAiming requests. No native
+readiness checks, game restrictions or operation flags are bypassed.
+The trace is scoped to verified legacy targets. Native signatures were
+checked against the supplied 5.0 interop metadata, but compile/runtime
+testing must occur on the installed Windows client.
+
+V16 retains V15's two-axis trader/gunsmith preview work and every previous
+repair stage. It replaces the managed V13/V14/V15 client plugin and uses
+a new V16 scan cache. Run the same Repair & install all button.
+After starting SPT, test both EVOLYS variants. If they still do not aim,
+close the game and run this PowerShell command:
+
+Select-String -Path "D:\New folder (2)\BepInEx\LogOutput.log" -Pattern 'V16 ADS controller diagnostics|ADS controller.*evolys|ADS input.*evolys|REVIEW ADS trace'
+
+This collects only the relevant native trace, rather than repeating the
+sight-list initialization lines. Use the launcher's existing Undo if a
+new regression is introduced.
+
+V15 — TWO-AXIS UPRIGHT PREVIEWS + MISSING ICON RENDER PATHS
+------------------------------------------------------------
+The user confirmed V14 worked for many guns, but some remained vertical
+and other fixed horizontal icons appeared inverted. V15 does not use
+the full model's generic up axis as proof that it is upright. It measures
+both the forward/barrel axis and the physical top using the existing
+sight, grip and chamber markers. Where the muzzle marker is missing,
+consistent rear rig markers or the front/rear sight pair recover the
+visual direction. A canonical weapon-child local axis is only trusted
+when the actual measured barrel and aim marker agree with it.
+The game camera's projected up/right signs are observed; the correction
+aligns the real top toward image top and front toward image left, and
+checks the measured axes of the transformed model before accepting it.
+The camera retains a modest side-view depth. Geometry framing starts
+with the physical weapon branch, with the full-model bounds fallback.
+Unverified frames are reported, not blindly rolled.
+
+The user's exact SPT 5.0 interop contains ItemIconCreator's alternative
+PoseModelByBounds and CenterByBounds methods, in addition to the
+PoseModelByPivot path already used by V14. V15 installs independent
+optional postfixes on both additional methods. It detects legacy
+WeaponPrefab pairs without PreviewPivot, retains conflicting pairs
+for live marker checks rather than discarding them, and can recognize
+an exact unique detached legacy full-model clone with verified markers.
+It changes the targeted icon hash salt again to prevent V14 cache reuse.
+It logs the actual selected icon path and the before/after barrel and
+upright values. The V14 ADS fallback and other repair code are retained.
+
+The V15 plugin replaces the managed V13/V14 plugin in the same folder,
+saving a verified original backup. The new static scan data requires a
+V15 scan cache. The test suite recovered both visual axes in all 20
+uploaded container samples (including the duplicate original/installed
+M1918A2). Screenshots of the other guns are not their raw bundle data;
+exact live results still require testing on the user's installation.
+The AK5C/AK5D pink magazine is a separate unresolved shader reference:
+previous report identifies AK5C_Mag_Body, old shader 6460779701002745770.
+The magazine bundle was not supplied; no shader remap was guessed.
+New C# is not compiled or exercised in-game in this environment.
+
+
+V14 — FIX THE LIVE ICON BOUNDS FAILURE + ADS FALLBACK
+----------------------------------------------------
+Your V13 runtime log confirmed 122 legacy model pairs and 124 item IDs.
+Every affected trader icon was skipped with "no verified mesh bounds".
+Many gunsmith previews did reach the existing bounds-based correction.
+V14 no longer requires active renderers during trader icon generation:
+it reads actual shared mesh local bounds and transforms the corners
+through the full weapon model's live transforms, even while inactive.
+When geometry is not available, it still corrects a verified wrong
+barrel direction around the existing model pivot, but does not guess
+camera distance or dimensions. It changes the custom-item cache hash
+salt so old V13 previews are not reused. Valid native views stay intact.
+
+The supplied EVOLYS 5.56 and 7.62 container bundles both contain a valid
+aim_camera and finite default/far aim planes. Their TransformLinks match
+the stock full-model link order; it would be unsafe to replace the rig.
+The supplied SPT 5.0 interop contains ProceduralWeaponAnimation's
+InitWeaponData, InitAimPlanes, FindAimTransforms, FindAimTransformsWithoutSights,
+ClearPreviousWeapon and ScopeAimTransforms. The runtime plugin now checks
+legacy weapon sight discovery and invokes the native no-sight discovery
+method only when there are zero valid sight bones and a unique aim_camera.
+A failed attempt restores the original sight list; working sight lists
+are never replaced. The ADS hooks are independent of the preview hooks.
+The new behavior is automatic for every recognized legacy full model,
+including those with simple-model references. Unknown rigs are not guessed.
+This is a targeted ADS fallback, NOT proof that every ADS failure has
+the same root cause. The latest live ADS failure stack was not provided.
+No gameplay animation/controller, weapon stats, original sound or
+stock game bundle is replaced by this runtime fallback.
+
+V14 replaces the managed V13 client plugin in the same folder, saving
+the prior version. Build uses the same installed .NET 10 SDK.
+Logs now report bounds source, orientation-only repairs, and
+CHECKED/REPAIRED/REVIEW ADS results. Test both EVOLYS variants in game.
+If ADS remains broken with valid native sight entries, provide the new
+LogOutput.log around the ADS attempt; that fault needs a different repair.
+
+
+V13 — ACTUAL CLIENT PREVIEW RENDERER
+-----------------------------------
+The user's new diagnostic archive confirmed the installed M1918A2
+has the exact current PreviewPivot and WeaponPrefab hashes. Its
+icon rotation is already identical to the stock AKM. It is missing
+the separate simple model used by modern stock weapons. The supplied
+Hawks-Arges hooks validate their own IDs/markers before changing the
+camera orientation, so we do not disable or edit them.
+
+The uploaded SPT 5.0 interop assembly exposes these exact methods:
+  ItemIconCreator.PoseModelByPivot(model, camera, cameraAspect, settings)
+  WeaponPreview.PositionGameObject(itemGameObject, initialRotation)
+  IconsHash.GetItemHash(item)
+  ItemIconCache.Path
+The new independent client plugin hooks those preview methods only.
+It checks an exact legacy container/full-model pair detected from your
+installed mod bundles. Its geometry correction uses a measured actual
+barrel direction or consistent live marker positions, then checks the
+rendered mesh bounds and the dedicated preview camera. It leaves a
+healthy view unchanged; ambiguous targets are reported, not guessed.
+It also salts hashes for verified custom weapon template IDs so the
+client generates fresh images. It logs the native icon-cache location.
+The prior broad sptappdata PNG heuristic is no longer run: those files
+can be backend-downloaded images rather than generated item previews.
+
+The launcher compiles this new plugin against the BepInEx and generated
+interop DLLs already on your PC, using the .NET 10 SDK (not just the
+runtime). START-PATCHER.cmd offers a one-time winget SDK installation.
+The SDK is optional only in the sense that other repairs can still run;
+without it no client preview correction is built. The SDK installation
+is a separate consent prompt, not a separate repair launcher.
+No downloaded game assets, no third-party DLL changes.
+Plugin destination: BepInEx/plugins/SPT-WTT-PreviewCompat.
+The source is included and no precompiled client DLL is shipped.
+Runtime testing has NOT been performed. See the batch's RUNTIME-PREVIEW
+folder for TARGETS.json and BUILD.txt. If compilation fails, the client
+is not modified. If it installs, open trader and weapon editor previews
+and check LogOutput.log for CHECKED / REPAIRED / REVIEW lines.
+If the new plugin causes a problem, close Tarkov, SPT and TCF and
+remove only BepInEx/plugins/SPT-WTT-PreviewCompat (or restore the
+previous version from its reported backup). Other mods are unaffected.
+
+V12 — EFFECT REFERENCES, PREVIEW METADATA, OPTICS
+-------------------------------------------------
+The supplied game log reports null jet materials, muzzle-smoke rendering
+exceptions, missing scope scripts and missing OpticSettings. V12 adds
+the following checks to the same automatic Repair & install all action:
+
+* Repair obsolete effect PPtrs and matching preload references only
+  when the old reference is proven stale and the installed stock Unity
+  6 weapon supplies the same role and dependency CAB. Valid custom
+  effects and intentionally null references are preserved.
+* Resolve original custom shaders in any declared dependency bundle,
+  including client_assets.bundle instead of relying on a shader filename.
+* Complete V11 preview migration by checking the local MonoScript
+  property hash against the current stock class and the entire
+  migrated type tree. Do not rotate a valid preview or first-person rig.
+* Inspect local scope/optic script metadata against current stock
+  optic bundles. Align same-class metadata only when the entire
+  serialized type tree matches a unique verified current stock
+  definition; otherwise keep it unchanged and report the problem.
+
+The supplied EVOLYS containers had two stale effect PPtrs each and
+both retained outdated preview script property hashes after V11.
+One also had a material using an old Standard shader in its declared
+client_assets dependency. The new repairs were verified on the
+supplied archives; see TEST-RESULTS.txt.
+
+Runtime validation is still required. Hawk's Arges installs icon,
+camera, aiming and weapon preview hooks in the supplied log. V12
+neither disables, modifies, nor assumes a conflict with that mod.
+No live ADS fix or trader orientation correction is guaranteed.
+Missing OpticSettings components or renamed/incompatible optic
+classes require a separate, proven component migration. V12 will
+not attach a guessed component or swap the original aiming rig.
+
+V11 — WEAPON BUILDS / PREVIEW SCHEMA MIGRATION
+---------------------------------------------
+The M78 legacy PreviewPivot camera values are identical to the supplied
+stock Unity 6 AKM. The previous camera-only repairs cannot fix this
+specific schema mismatch by rotating the same camera again.
+
+V11 reads the stock Unity 6 weapon container in your installed game,
+verifies the modern schema against the legacy type tree, and migrates:
+  * WeaponPrefab.Renderers — empty vector, matching stock serialized data
+  * PreviewPivot.Icon.overrideIcon — null sprite reference, matching stock
+
+Both the serialized type tree and object bytes are updated together,
+with metadata alignment and a verification pass over every object.
+Every original value and object reference outside those inserted default
+fields is preserved. The repair is idempotent. It does not replace the
+weapon's model or rig, invent a simple-model reference, modify its
+firing modes, or change stock game files.
+
+This is a targeted schema compatibility repair, not conclusive proof
+that the missing fields alone cause the live Gunsmith issue. Some legacy
+weapon prefabs also omit the separate simple model that modern stock
+weapons use; V11 does not invent or duplicate a model reference.
+If the mod still goes off-screen, reproduce it and send a fresh
+BepInEx/LogOutput.log and the relevant V11 REPORT.txt. A runtime
+preview/camera fix may still be required.
+
+V10 AUDIO — ORIGINAL RECORDINGS
+-------------------------------
+* Rechecks old patcher PCM instead of assuming every previous conversion
+  fixed the problem. Detects short repeated attacks across variants.
+* Attempts to resolve original looping sound/tail variants by matching
+  verified names, bank entries and identical resource bytes.
+* Aligns the original tail sample rate and stereo/mono channels when
+  required for conversion. Does not alter the separate original tail.
+* If a firing loop is demonstrably repeated but lacks a unique original
+  tail, retains the first recorded shot with a short fade and flags the
+  bank for review because the ambience may be shorter.
+* Preserves each original attack, other effects, fire-mode definitions,
+  bank routing and the original resource bytes. Does not import another
+  gun's audio. Ambiguous or unsupported audio is reported, not guessed.
+* Resolves supported shared dependency banks and re-audits the old
+  KAC PDW conversions. See TEST-RESULTS.txt.
+
+V10 ICONS — TRADERS, STASH AND GUNSMITH
+-------------------------------------
+These are distinct from the inspect/first-person model. Camera repair
+reads a known PreviewPivot layout, checks malformed quaternions and
+unambiguous camera-axis mismatches against installed Unity 6 stock
+weapon camera data. The new geometry check uses actual prefab chamber
+and muzzle marker positions when possible. It does NOT rotate the rig,
+inspect pose, or change item width/height blindly.
+ 
+Historical V10-V12 behavior (disabled in V13): the old cache pass searched explicitly named item-icon directories under
+SPT_Runtime/user/sptappdata and hash/numeric PNG cache keys under its
+live directory. It detects a long vertical transparent silhouette inside
+a wide image, or the reverse, and rotates/recenters it at the original
+image dimensions and key. The direction is inferred from silhouette
+weight (not weapon metadata). This heuristic is not suitable for all
+items. Square, opaque or ambiguous images are not rotated.
+Other recognized generated PNG previews are backed up for regeneration.
+Original files are retained; profiles, quests, known avatar folders,
+shared live EFT and arbitrary appdata are excluded.
+
+If no cache is present or it uses another format/location, the report
+states that no generated PNG icons were found. The tool cannot fix a
+UI-only rotation or a game that ignores the regenerated image by editing
+a PNG. It also cannot infer a reliable direction for every square or
+foreshortened view. Actual trader and gunsmith rendering needs game
+testing. The original M1918 preview camera matches the stock AKM, so
+blindly changing its camera would not be a reliable repair.
+
+OTHER AUTOMATIC STAGES
+-----------------------
+* Recognized server DLL and TCF compatibility metadata migration.
+* Supported shader/material reference repair (pink textures).
+* Supported legacy animation references, dependency clips, cached rig
+  rotation normalization and rig link checks. Some shared interaction
+  names have new name-based mappings; ambiguous names are reported.
+  No animation clips or missing bones are invented.
+* Custom quest JSON migration, including supported standalone quest mods.
+* Duplicate item ID check (reports only; no deletion).
+* Staged installation, original backup, report and fast scan cache.
+* Unsupported stages or ambiguous assets are reported for review. Failed
+  repairs are not installed; the batch continues to the next mod.
+
+PERFORMANCE AND BACKUPS
+-----------------------
+Default reports / work: <SPT_Runtime>\user\SPT-Patcher-Work
+Default backups: <SPT_Runtime>\user\SPT-Patcher-Backups
+V17 uses a new V17-SCAN-CACHE, validated against source/dependency hashes
+and repair settings, so earlier cache results do not skip the new repairs.
+The worker pool and shared catalogs from V9 remain. Mod staging can
+require 1.25x the size of a mod, plus buffers, and backups take space.
+Do not delete backup folders before verifying the mods in game.
+
+Restore a mod or standalone quest backup using Restore backup in the
+launcher. For icon cache restore: close all game/server/launcher programs;
+open the ICON-CACHE-* backup in SPT-Patcher-Backups and read its
+ICON-CACHE-RESTORE.json. For each existing 'backup' file in the planned
+list, move any newer 'original' file aside, then move the backup file
+to its recorded original path. This is also safe after an interrupted
+cache operation (only restore files that actually exist in the backup).
+No originals are deleted automatically.
+
+ADVANCED SETTINGS
+-----------------
+Only needed if discovery fails. Game shaders:
+ <game root>\EscapeFromTarkov_Data\StreamingAssets\Windows\shaders
+CommonLib server DLL:
+ <SPT_Runtime>\user\mods\WTT-ServerCommonLib\WTT-ServerCommonLib.dll
+SPT server path: <SPT_Runtime> or full server EXE path
+Work folder: a writable directory outside mod folders.
+Old game assets: optional previous StreamingAssets/Windows folder;
+ leave blank if unavailable.
+
+Local TCF identity is on by default. It can change recognized old mod
+GUIDs and may affect dependencies; disable it in Advanced settings if
+you need to preserve GUIDs. Version metadata is still migrated. TCF
+catalog recognition cannot be guaranteed by a metadata change.
+
+LIMITATIONS
+-----------
+This is a local compatibility repair, not a universal asset rebuild.
+The launcher cannot guarantee all gameplay behavior, rewrite arbitrary
+client DLLs, fix missing assets or shaders, invent missing animations,
+or edit TCF's database. CommonLib 4 and Unity 6 game assets are required
+for full repair. The tool does not upload mod or game files. Static
+tests are not a live Tarkov test. If issues remain, attach the latest
+batch SUMMARY.txt and relevant per-mod REPORT.txt, and identify the
+weapon if possible. Actual EVOLYS ADS and all trader/gunsmith layouts
+still need runtime validation. A review warning is not a pass.
