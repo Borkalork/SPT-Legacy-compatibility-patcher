@@ -102,9 +102,10 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   category_changes=[]
   if only!=set():
    paths=category_migration.candidate_paths(serverdir,root)
-   (stock_categories,category_ref_notes),_=shared.get("SPT 5.0 item categories",paths,lambda:category_migration.catalog(paths),log)
+   reference=category_migration.live_reference_path(serverdir)
+   (stock_categories,category_ref_notes),_=shared.get("SPT 5.0 item categories",paths+list(reference or ()),lambda:category_migration.catalog(paths,reference),log)
    category_changes,category_notes,category_count,category_candidates=category_migration.plan(root,stock_categories,files)
-   r['counts'].update(item_categories=category_count,item_category_files_changed=len(category_changes),legacy_mg_candidates=category_candidates)
+   r['counts'].update(item_categories=category_count,item_category_files_changed=len(category_changes),legacy_mg_candidates=category_candidates,item_categories_unresolved=max(0,category_candidates-category_count))
    if category_candidates or category_count:
     r['global_notes'].extend(category_ref_notes)
     for n in category_ref_notes:log(n)

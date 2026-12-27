@@ -13,7 +13,7 @@ using EFT.UI.WeaponModding;
 
 namespace SptWttPreviewCompat
 {
-    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.8.0")]
+    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.9.0")]
     public sealed class Plugin : BasePlugin
     {
         private static Plugin Self;
@@ -47,6 +47,7 @@ namespace SptWttPreviewCompat
                     }
                 }
                 MaterialCompat.Install(dir,Log);
+                CategoryReference.Install(Log);
                 if (Models.Count == 0) { Log.LogWarning("No verified legacy weapon model targets; orientation/ADS hooks are inert."); return; }
                 // These exact methods were checked in the user's SPT 5.0 interop assembly.
                 Type iconType = AccessTools.TypeByName("ItemIconCreator");
@@ -1273,6 +1274,11 @@ namespace SptWttPreviewCompat
                             if(tpl!=null)
                             {
                                 gate+=" templateType="+tpl.GetType().FullName+" templateNative170=["+GateValue(tpl,0x170)+"]";
+                                if(tpl is ItemTemplate itemTemplate)
+                                {
+                                    gate+=" templateParent="+(itemTemplate.Parent==null?"null":itemTemplate.Parent.StringId)+" weaponRuntimeType="+weapon.GetType().FullName;
+                                    if(stockComparison)CategoryReference.Observe(itemTemplate);
+                                }
                                 foreach(string f in new[]{"WeaponAimSettings","AimPlane","Foldable","FoldedSlot","weapClass","weapUseType","IsStationaryWeapon","IsBeltMachineGun","IsMountable","UseAltMountBone","WithAnimatorAiming"})
                                     gate+=" tpl."+f+"="+DescribeProperty(tpl,f);
                             }

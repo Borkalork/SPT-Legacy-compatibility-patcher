@@ -41,7 +41,7 @@ def progress_summary(r):
     c=r.get("counts",{})
     if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files"
     parts=[]
-    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),
+    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),("item_categories_unresolved","unresolved weapon categories"),
                       ("remapped","animation references"),("animation_normalized","rotations"),("normalized","rotations"),
                       ("quest_fields_to_add","quest fields"),("fields_to_add","quest fields"),("dlls_changed","server DLLs"),
                       ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animations"),("unresolved","unresolved animations"),
@@ -69,7 +69,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V25 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V26 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")

@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V25
+SPT 5.0 COMPATIBILITY PATCHER — V26
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V25 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V26 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,45 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V26 — EVOLYS CATEGORY DISCOVERY AND ADS VERIFICATION
+----------------------------------------------------
+The user's V25 texture recovery works; both EVOLYS variants still
+reject ADS. The earlier actual comparison logs show EVOLYS loaded
+as MachineGunTemplate and the working vanilla M60 loaded as
+LmgTemplate. Both guns have valid aim transforms and the native
+aiming input reaches Idling.SetAiming. The native belt-gun check
+also inspects the weapon's class. This is a category/creation
+compatibility problem to investigate, not a reason to force ADS.
+
+V26 extends the V21 category repair to discover relocated stock
+database files, validate the exact reference M60 prefab if the
+stock category label differs, and report unresolved category
+candidates prominently. It changes only the old parentId for
+exact clone definitions with a verified category and mod manifest.
+
+If no verified local stock database is readable, V26's independent
+client plugin reads the ONE stock M60 template from the game's
+loaded registry, recording its actual LmgTemplate parent, stock
+prefab, and local interop fingerprint into BepInEx/config.
+It never changes any gameplay state or exports the stock database.
+If the registry hook cannot read the template, equip the vanilla
+M60 once and tap ADS; its existing comparison hook captures it.
+Close SPT and run the SAME Repair & install all button again.
+The launcher validates that reference against the current client
+assembly before using it. Conflicting references prevent changes.
+
+Watch SUMMARY.txt for "2 weapon categories" (or the unresolved
+category count) and the client log for CATEGORY VERIFIED and the
+new templateParent/weaponRuntimeType values. If both EVOLYS are
+already categorized as LmgTemplate yet still cannot aim, submit
+the updated log: this repair does not bypass native restrictions
+or promise to fix every alternative failure.
+
+All V25 runtime material/shader code and existing preview, audio,
+animation, quest and server stages are retained. The source and
+actual EVOLYS JSON migration were tested offline; no Windows
+Unity run or live V26 ADS result verified here.
 
 V25 — MULTI-PACK MATERIAL / SHADER RECOVERY
 ---------------------------------------------

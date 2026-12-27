@@ -1,3 +1,23 @@
+V26 VALIDATION — EVOLYS CATEGORY DISCOVERY
+- Actual older LogOutput(7).log: EVOLYS 7.62 instantiated
+  MachineGunTemplate, ADS request reached native Idling.SetAiming
+  with valid scope, no malfunction, and exited aiming=False.
+  Stock M60 instantiated LmgTemplate and returned aiming=True.
+  Native gate checks the weapon runtime class for the reload mode.
+- Actual client metadata verified JsonType.ItemTemplates.Init(),
+  ObjectsFactory constructor with ItemTemplates, ItemTemplate
+  StringId, Parent, Prefab and node Type, and MongoID(string).
+- Five new tests verified relocated database discovery, excluded
+  mod folders, localized category labels with exact stock prefab,
+  assembly-fingerprinted live reference, rejection of conflicting
+  references and precise idempotent migration.
+- Actual supplied WeaponEvolys.json tested with a synthetic verified
+  reference: exactly two parentId fields changed; every other value
+  was identical. Original uploaded file unchanged.
+- Runtime capture and ADS behavior require Windows/SPT 5.0 live
+  validation. V25 MaterialCompat.cs unchanged byte-for-byte.
+  Category ID is never guessed and no native ADS gate bypassed.
+
 V25 VALIDATION — MULTI-PACK RUNTIME SHADER RECOVERY
 - Actual LogOutput(8).log: Epic and other packs redirect asset loads;
   prior WTT Armory report: AK5C_Mag_Body has unknown old shader ID
