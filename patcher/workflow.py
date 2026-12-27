@@ -1,0 +1,207 @@
+"""User-facing batch operations over the existing V4 validated repair engine."""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+from pathlib import Path
+import json
+import re
+import shutil
+from installer import (Installation, SafetyError, tree_snapshot, require_outside,
+                       write_plan, stamp, write_json, ensure_game_closed, eligible, register_file_backup, installed_inventory, deploy, quest_only_candidate)
+
+@dataclass
+class Options:
+    shader: bool = True
+    audio: bool = True
+    animation: bool = True
+    local_identity: bool = True
+    animation_filter: str = ""
+    legacy_root: str | None = None
+    install_review: bool = True
+
+def validate_setup(installation, mode, options):
+    if not installation.mods.is_dir():
+        raise SafetyError("Select your SPT installation folder first.")
+    if mode in ("full", "server") and (not installation.commonlib or not installation.commonlib.is_file()):
+        raise SafetyError("CommonLib server DLL was not found. Use Advanced settings to select WTT-ServerCommonLib.dll.")
+    if mode == "animations" or mode == "full" and (options.shader or options.animation):
+        if not installation.shaders or not installation.shaders.is_file():
+            raise SafetyError("SPT game shaders were not found. Select the game folder or use Advanced settings.")
+        from binary import Bundle
+        try:
+            engine = Bundle(installation.shaders.read_bytes()).revision
+            if not engine.startswith("6000."): raise ValueError(f"Unity {engine}, expected Unity 6")
+        except Exception as e:
+            raise SafetyError(f"The selected shaders file isn't a supported Unity 6 game bundle: {e}") from e
+    if mode in ("full", "server"):
+        from managed import discover_targets
+        if "WTT-ServerCommonLib" not in discover_targets([installation.commonlib]):
+            raise SafetyError("CommonLib must be the verified 4.0.0 server assembly, not its client plugin or an older version.")
+
+def progress_summary(r):
+    c=r.get("counts",{})
+    if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files"
+    parts=[]
+    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),
+                      ("remapped","animation references"),("animation_normalized","rotations"),("normalized","rotations"),
+                      ("quest_fields_to_add","quest fields"),("fields_to_add","quest fields"),("dlls_changed","server DLLs"),
+                      ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animations"),("unresolved","unresolved animations"),
+                      ("icons_checked","icon cameras checked"),("icon_repairs","preview repairs"),("review_entries","bundles needing review"),("cache_hits","cached bundles")):
+        if c.get(key): parts.append(f"{c[key]:,} {label if c[key]!=1 else label.removesuffix('s')}")
+    return " • ".join(parts) if parts else "No supported changes reported"
+
+def run_batch(installation, sources, out, mode, apply, options, emit, stop=None, *, auto_install=False, skipped=()):
+    import patcher
+    from fast_pipeline import BatchResources
+    shared=BatchResources()
+    from animation_tools import run_animations
+    from quest_repair import run_quest_only
+    from conflicts import run_conflicts
+    sources=[Path(p).resolve() for p in sources]
+    if mode!="conflicts" and not sources and not skipped: raise SafetyError("No supported mod folders found.")
+    out=require_outside(out,installation,sources)
+    out.mkdir(parents=True,exist_ok=True)
+    validate_setup(installation,mode,options)
+    if apply: ensure_game_closed()
+    batch=out/("BATCH-"+stamp());batch.mkdir()
+    results=[]
+    def log(s):emit("log",str(s))
+    def record(row):
+        results.append(row)
+        write_json(batch/"SUMMARY.json",results)
+        lines=["SPT 5.0 WTT Patcher V21 — batch summary",
+               "Static validation only. Review unresolved references and test in game.",""]
+        for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
+        (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
+        emit("result",row)
+    # Automatic duplicate-check: only what the scanner can recognize.
+    if mode in ("full","conflicts"):
+        try:
+            emit("phase",(0,1,"Checking installed mods for duplicate item IDs"))
+            cr,cf=run_conflicts(installation.mods,batch,log=log)
+            record(dict(name="Installed mod conflicts",status=cr["status"],summary=progress_summary(cr),report=str(cf/"REPORT.txt"),plan=None,counts=cr.get("counts",{})))
+        except Exception as e:
+            record(dict(name="Installed mod conflicts",status="REVIEW — SCAN FAILED",summary=str(e),report=None,plan=None))
+        if mode=="conflicts":return results,batch
+    for p, reason in skipped:
+        record(dict(name=p.name, status="SKIPPED", summary=reason, report=None, plan=None))
+    n=len(sources)
+    for i,source in enumerate(sources):
+        if stop and stop.is_set():
+            log("Stopped between mods. Completed results were kept.")
+            for remaining in sources[i:]:
+                record(dict(name=remaining.name,status="SKIPPED — STOPPED",summary="Batch stopped before processing this mod",report=None,plan=None))
+            break
+        job_mode="quests" if mode=="full" and source.parent==installation.mods and quest_only_candidate(source) else mode
+        emit("phase",(i,n,f"{source.name}: checking source"))
+        def progress(done,total,detail):
+            emit("phase",(i+(0.9 if auto_install else 1.0)*(done/max(total,1)),n,f"{source.name} — {detail}"))
+        def modlog(s):
+            log(s)
+            if job_mode=="animations":
+                m=re.match(r"^\[(\d+)/(\d+)\] (.*)",str(s))
+                if m: progress(int(m[1]),int(m[2]),m[3])
+        try:
+            if apply: ensure_game_closed()
+            plan=None
+            if job_mode=="quests":
+                # No need to copy multi-GB asset packs just to migrate a few JSON files.
+                if not (source/"db"/"CustomQuests").is_dir():
+                    record(dict(name=source.name,status="SKIPPED — NO CUSTOM QUESTS",summary="No supported db/CustomQuests folder",report=None,plan=None))
+                    continue
+                r,folder=run_quest_only(source,batch,apply=apply,log=modlog)
+            elif job_mode=="animations":
+                r,folder=run_animations(source,installation.shaders,batch,apply=apply,
+                                        filter_text=options.animation_filter,legacy_root=options.legacy_root,log=modlog)
+            else:
+                if not eligible(source):raise SafetyError("Mod does not have a supported manifest and server DLL.")
+                if job_mode=="server" and apply: raise SafetyError("Server check is read-only.")
+                if apply and source.parent != installation.mods and (installation.mods/source.name).exists():
+                    raise SafetyError("A same-name mod is already installed. Select that installed mod instead.")
+                before=tree_snapshot(source) if apply else None
+                r,folder=patcher.run(source,installation.shaders,installation.commonlib,batch,
+                        apply=apply,local_identity=options.local_identity,do_shader=options.shader,
+                        do_audio=options.audio,do_animation=options.animation,serverdir=installation.runtime,
+                        legacy_root=options.legacy_root,only=set() if job_mode=="server" else None,log=modlog,progress=progress,
+                        resources_cache=shared,cache_dir=out/"V20-SCAN-CACHE",force_copy=source.parent!=installation.mods)
+                if apply and r["status"].startswith("COMPLETED"):
+                    # Avoid reinstalling an unchanged live mod. Only discard a fresh, identical working copy.
+                    c=r["counts"]
+                    if source.parent==installation.mods and not any(c.get(k,0) for k in ("changed_bundles","dlls_changed","quest_files_changed","ads_template_files_changed","item_category_files_changed")):
+                        log("No repairable changes were found; install not needed.")
+                        prepared=folder/source.name
+                        if prepared.is_dir() and not prepared.is_symlink() and tree_snapshot(prepared)==before and tree_snapshot(source)==before:
+                            shutil.rmtree(prepared)
+                            log("Discarded identical temporary working copy; original remains installed.")
+                    else:
+                        plan=write_plan(folder,installation,source,before,r,folder/source.name)
+            backup=None
+            if apply and job_mode in ("quests","animations") and r["status"].startswith("COMPLETED"):
+                try:backup=register_file_backup(installation,source,folder,r,job_mode)
+                except Exception as ex:log("Original file backups preserved in report directory; undo registration failed: "+str(ex))
+            status=r["status"]
+            summary=progress_summary(r)
+            if apply and job_mode=="full" and status.startswith("COMPLETED"):
+                if plan and auto_install:
+                    if "REVIEW" in status and not options.install_review:
+                        status="READY — REVIEW REQUIRED"
+                    else:
+                        emit("phase",(i+0.95,n,f"{source.name}: installing and saving original"))
+                        try:
+                            backup=deploy(plan,installation,log)
+                            plan=None
+                            status="INSTALLED — REVIEW REQUIRED" if "REVIEW" in status else "INSTALLED — STATIC CHECKS PASSED"
+                        except Exception as e:
+                            log(f"Install error for {source.name}: {e}")
+                            status="INSTALL ERROR — CHECK BACKUP"
+                            summary+=" • "+str(e)
+                elif not plan:
+                    status="UNCHANGED — REVIEW REQUIRED" if "REVIEW" in status else "UNCHANGED"
+            if mode=="full" and job_mode=="quests" and status.startswith("COMPLETED"):
+                if apply:
+                    status="INSTALLED — QUESTS ONLY; REVIEW REQUIRED" if r["counts"].get("files_changed") else "UNCHANGED — QUESTS ONLY; REVIEW REQUIRED"
+                else:status="COMPLETED — QUESTS ONLY; REVIEW REQUIRED"
+                summary+=" • Only quest JSON validated; other mod compatibility not established"
+            if status.startswith("FAILED"):
+                summary += " • " + "; ".join(n for n in r.get("global_notes",[]) if n.startswith("ERROR"))
+            record(dict(name=source.name,status=status,summary=summary,
+                        report=str(folder/"REPORT.txt"),plan=str(plan) if plan else None,counts=r.get("counts",{}),
+                        repair_status=r["status"],
+                        backup=str(backup or folder) if apply and job_mode in ("quests","animations") else str(backup) if backup else None))
+        except Exception as e:
+            log(f"{source.name}: {e}")
+            record(dict(name=source.name,status="FAILED — NOT INSTALLED",summary=str(e),report=None,plan=None))
+        emit("phase",(i+1,n,f"{source.name}: finished"))
+    if mode=="full" and not (stop and stop.is_set()):
+        # Actual item icon hashing and renderer geometry are separate from the
+        # backend PNG download store. Never rotate random sptappdata images.
+        try:
+            from runtime_preview import run as runtime_preview
+            emit("phase",(1,1,"Installing the client-side legacy preview and ADS compatibility plugin"))
+            row=runtime_preview(installation,batch,results,apply,log)
+            record({"name":"Runtime trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
+        except Exception as e:
+            record(dict(name="Runtime trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
+    return results,batch
+
+
+def run_all(installation, out, apply, options, emit, stop=None, *, external=()):
+    """One-click full repair: inventory fresh at execution, then repair and deploy serially."""
+    supported, skipped=installed_inventory(installation)
+    sources=[p for p,_ in supported]
+    names={p.name.casefold() for p in sources}
+    # Explicitly added external sources can participate, but never replace a same-name mod.
+    for p in external:
+        p=Path(p).resolve()
+        if p.parent==installation.mods:
+            continue
+        if p.name.casefold() in names or (installation.mods/p.name).exists():
+            skipped.append((p, "External folder has a same-name installed mod; installed folder takes priority"))
+        elif not eligible(p) or "commonlib" in p.name.casefold():
+            skipped.append((p, "Unsupported external source"))
+        else:
+            sources.append(p); names.add(p.name.casefold())
+    emit("log",f"Automatic inventory: {len(sources)} supported mod(s), {len(skipped)} skipped folder(s).")
+    # All asset stages are mandatory in automatic mode; advanced targeted mode is separate.
+    options=replace(options,shader=True,audio=True,animation=True,animation_filter="")
+    return run_batch(installation,sources,out,"full",apply,options,emit,stop,
+                     auto_install=apply,skipped=skipped)

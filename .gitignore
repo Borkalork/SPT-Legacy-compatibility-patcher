@@ -1,0 +1,18 @@
+# Local environments and generated output
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+bin/
+obj/
+*.log
+SPT_Data/
+SPT_Runtime/
+BepInEx/
+*.bundle
+*.dll
+*.exe
+*.pdb
+*.7z
+# Existing versioned patcher ZIPs remain tracked.
+*.zip

@@ -1,0 +1,422 @@
+V21 VALIDATION
+==============
+- Actual LogOutput(7).log: runtime 1.7.0 loaded; native gate resolves
+  Weapon.get_IsBeltMachineGun and Weapon.get_Template; exact stock M60
+  has LmgTemplate, native Idling.SetAiming exits aiming=True, while
+  actual EVOLYS 7.62 has MachineGunTemplate, exits aiming=False.
+  Both share the same clone classification/mode flags. The stock M60
+  has HasBipod=True, EVOLYS False; the category mismatch is corrected
+  without forcing any native aiming gates or replacing parts.
+- No OpticSettings-null or OpticSight.LookAt messages in this log;
+  the user confirms SUSAT works. V20 optical asset code and V19 client
+  orientation code are unchanged byte-for-byte.
+- Tested actual supplied WeaponEvolys.json (all definitions) with a
+  temporary synthetic current stock DB: exactly the two EVOLYS parentId
+  fields updated, all other JSON values identical. Idempotent rerun.
+- Verified candidate lookup in SPT_Runtime/SPT_Data/database/templates.
+- Verified missing DB/manifest, duplicate IDs, conflicting override,
+  incorrect old DB: no unverified changes. Generic exact SAW clone
+  case also validated. No real local stock items.json was supplied;
+  V21 obtains the actual category ID from the user's installation.
+- Python compileall passed. The full Windows install, SPT game runtime,
+  and actual EVOLYS ADS result cannot be tested in this workspace.
+- V20 asset code and cache context preserved; category-only changes
+  are included in the existing staged install and backup conditions.
+
+V20 VALIDATION
+===============
+- Actual LogOutput(6).log: SUSAT ScopeData and ScopeEffectsData scripts
+  missing, OpticSettings null and repeated native LookAt exceptions.
+  EVOLYS rejects native ADS with overlap=0 and blindfire=false; user
+  confirms both variants fail even with iron sights and vanilla M60
+  can aim while standing.
+- Actual supplied SUSAT (Unity 2019): two legacy optic modes. Actual
+  supplied stock Elcan (Unity 6000.5.7f1): two expanded OpticSight and
+  OpticSettings component schemas, verified local OpticLens shader.
+- Actual SUSAT migrated on disposable copies: two new OpticSettings,
+  two converted OpticSight, four obsolete camera/effects component
+  instances removed. Both original camera FOV values 6 degrees,
+  original lens/reticle pointers, effect values and mode links retained.
+  Modern schema/property hashes, remaining object bodies, script refs,
+  preload ranges, archive decompression/rebuild and dependency validated.
+- Integrated worker scan-only, apply/stage and idempotent re-run passed.
+  Non-participating server/audio dependencies were stubbed only in
+  the isolated offline optic worker test; distributed code retains
+  real installed Windows dependencies.
+- V19 preview algorithms/salt remain unchanged. Added read-only
+  EVOLYS vs stock M60 native gate/template comparison diagnostics.
+- Python compileall and lexical C# structure checks passed.
+  C# is not compiled against user's Unity runtime here. No in-game
+  validation of SUSAT, other optics or EVOLYS ADS. ADS is not fixed.
+
+V19 VALIDATION
+================
+- Actual LogOutput(4).log: 18 distinct V18 displayed grid adjustments,
+  31 actual sprite repairs. MSR/L115 gunsmith callback indicated
+  horizontal, but corresponding user screenshots showed vertical.
+  No final ResetRotator callback nor ADS attempt in this log.
+- V19 adds a bounded late-frame driver and tests actual projected
+  enabled renderer mesh bounds instead of only rig marker direction.
+- Synthetic numerical tests passed for 8 projected roll angles
+  (0, 5, 30, 75, 90, 105, 180, 270 degrees) and 16 combinations
+  of portrait image/slot dimensions. These do not execute Unity.
+- Python compileall, C# lexical delimiter checks, version marker and
+  release archive verification passed.
+- New runtime source is NOT compiled nor game-tested here. V19 must
+  compile against the user's actual local client assemblies. No
+  universal compatibility or ADS-repair claim.
+- ADS remains unresolved; named offsets and gate value diagnostics
+  are expanded based on the prior native gate snapshot. No aim or
+  malfunction state is forced by the new diagnostic logic.
+- Prior patch pipeline, install/backup safeguards, original audio,
+  shader, animation, quest and compatibility stages are retained.
+
+V18 EVIDENCE AND VALIDATION
+===========================
+Actual user LogOutput(3).log:
+- V17 plugin 1.4.0 loaded, 129 model pairs/132 IDs. Explicit IL2CPP
+  warning: CaptureSpriteOfModel inlined into sub_128C70. No final-capture
+  or final-grid measurements appeared. SetupScene did run.
+- KACPDW reached set_IsAiming(true) and succeeded. EVOLYS 7.62 reached
+  Idling.SetAiming(true) idle/ready/no malfunction, then exited false
+  without reaching the true setter. Both WithAnimatorAiming=false.
+- The actual WeaponEvolys.json contains both item IDs, matching
+  prefab paths, matching stock clone ID, existing false procedural
+  flags. Also an unrelated duplicate slot ID in 7.62; not changed,
+  because this does not account for both ADS failures.
+- Actual user EVOLYS bundle scan: no OneOffWeaponSettings MonoScript
+  in either container. This is not proof about live components.
+- SPT 5.0 user-provided Assembly-CSharp metadata inspected for
+  ItemView.Update/IconChangedHandler/UpdateScale, ItemIconCreator.GetItemIcon,
+  ItemIconView.OnIconChanged/UpdateScale, WeaponPreview.ResetRotator,
+  and native ADS operation and property names.
+- Synthetic model-to-item mapping test passed; verified exact ID plus
+  full model name included in targets.tsv.
+- Independent numerical alpha-mask tests passed for muzzle-up,
+  muzzle-down, screenshot-confirmed downward muzzle, horizontal no-op,
+  ambiguous no-op. Proper rotation (no reflection), centering and
+  projected horizontal silhouette were verified on synthetic shapes.
+- Pixel projection inversion math checked for 0/90/180-degree roll.
+- Python compileall and ZIP archive verification passed.
+- C# braces/structural checks passed. There is no Windows .NET SDK
+  or Unity game runtime in this environment; new C# is NOT compiled
+  against the actual Windows installation and NOT live tested.
+- Native runtime gate diagnostic and camera correction are likewise
+  not live tested. No claim of confirmed ADS or universal icon fix.
+- Existing backups, original audio, shader, animation, quest,
+  compatibility and local-install stages retained. V17 speculative
+  new WithAnimatorAiming overrides suspended; original values preserved.
+
+V17 EVIDENCE AND STATIC VALIDATION
+==================================
+User-supplied LogOutput(2).log: native ClickAim, ToggleAim, readiness and
+SetAim(true) are reached even while idle, ready and malfunction=False.
+SetAim exits aiming=False; no true IsAiming setter is reached by traced
+methods. Malfunction=True appears subsequently, so it cannot explain the
+first failure. Exact SPT 5.0 interop signatures confirm WeaponTemplate and
+Weapon.WithAnimatorAiming. Inspected supplied Hawks Arges and Shields
+prefix IL: Arges aim block is restricted to two special template IDs;
+Shields depends on an active owned shield. Neither is disabled.
+
+Static ADS tests:
+- Both actual EVOLYS controller bundles qualify: unique original
+  aim_camera under the exact verified full model, four dormant
+  parameters, no actual animated ADS references. Original archive
+  bytes are unchanged when not previously aliased.
+- Generated former V16 aliases in isolated copies of both actual
+  bundles, then V17 restored original serialized bytes exactly.
+- Injected an actual transition reference to AimingIn in disposable
+  copies of both controllers: each was correctly excluded.
+- Both actual full bundle worker scans emitted ADS eligibility and
+  exact model identity. Missing unrelated UnityPy and audio dependencies
+  were stubbed/unused only for this isolated worker test.
+- Synthetic CommonLib-format custom item entries verified override
+  True->False and inherited->False, no modification of unrelated item
+  data, idempotent rerun, duplicate-ID exclusion, and staged-only write.
+  Actual EVOLYS item definitions were not supplied, so the true original
+  template flag and server acceptance of the override are UNVERIFIED.
+- Final icon and ItemView method signatures verified against uploaded
+  5.0 metadata: SetupScene(GameObject,ref IntVec2,PreviewPivot),
+  CaptureSpriteOfModel(GameObject,ref IntVec2,PreviewPivot)->Sprite,
+  ItemView.IconChangedHandler, UpdateScale, Rotate, Kill, NewItemView,
+  ItemView.MainImage, RectTransform, ItemRotation. Synthetic alpha mask
+  thresholds correctly classified horizontal, vertical, diagonal,
+  square and opaque masks. These tests did NOT execute Unity UI.
+- Python compileall passed. No real Windows SDK or Unity runtime here;
+  new client C# must compile and run on the target installation.
+  No claims of confirmed in-game ADS or final icon repair.
+- All pre-existing one-click repair stages retained. Original backups
+  and replacement guards retained.
+
+V16 EVIDENCE AND STATIC VALIDATION
+==================================
+The user reports no ADS despite native sight count=1, valid=1, index=0
+on both EVOLYS variants. Read both actual user-supplied containers:
+four animated-ADS declarations have no references outside their
+parameter and string entries; Aim_angle is also unused but preserved.
+No additional aim state or AimReady event string was found. Exact
+parameter hashes verified with Unity's CRC32 string hashes.
+
+Actual bundle round-trip:
+- EVOLYS 5.56 and 7.62: one controller repair each, identical length at
+  serialized-object level. Only the four parameter and string-table
+  identifiers and names changed. All other objects byte-identical.
+- Reparse of each entire controller equals expected four-entry changes.
+- Repeated repair: zero changes; archive bytes unchanged.
+- Eight supplied control bundles (KAC, four X95 variants, M78, AEK,
+  and stock AKM) were byte-identical after the scan.
+- Injected active transition references into disposable copies of each
+  EVOLYS controller: both deliberately modified test bundles preserved.
+- Actual scan and apply worker paths with unrelated missing dependencies
+  stubbed, and no UnityPy clip-remapping stage available: both new
+  controller edits staged successfully, source files remained unchanged.
+  This is an isolated worker test, not a full-batch or install test.
+- Python compileall passed. The supplied actual SPT 5.0 Assembly-CSharp
+  metadata verifies EFT.Player+FirearmController and
+  EFT.ClientFirearmController nesting/identity, plus signatures of all
+  native methods used in new read-only diagnostics. No Windows/.NET SDK
+  or Unity/IL2CPP runtime is available here, so the added C# and live
+  ADS behavior are not verified. New trigger aliases are a targeted
+  hypothesis, and can be undone with existing launcher backups.
+
+V15 EVIDENCE AND STATIC VALIDATION
+==================================
+V14 screenshots show remaining vertical weapon icons and newly
+horizontal but upside-down images. SPT 5.0 interop metadata confirms
+ItemIconCreator has PoseModelByPivot, PoseModelByBounds and
+CenterByBounds; V14 installed only the first. The V15 runtime
+checks both real barrel direction and real upright direction and
+adds the two missing native icon method hooks independently.
+
+Actual user-provided bundle test: 20 container samples, 20 front axes,
+20 upright axes (19 original/variant models plus installed M1918A2 copy).
+Includes both EVOLYS, Valmet M78, KAC PDW, all four supplied X95 variants,
+AEK971, and ten WW2 containers. KAC previously had no measured axis;
+new rear-marker consensus recovered it. Carcano variants required
+the validated weapon-child local axis and aim-marker agreement.
+All measured axes were finite, unit length and mutually orthogonal.
+A synthetic rig with negative local Y as its true top was correctly
+classified, and independent basis-mapping math verified 50 random
+initial rotations per tested frame. The static tests do not simulate
+Unity's camera, texture readback or the trader interface.
+
+Python compiled, C# structure and hook names checked, synthetic
+V14->V15 deployment validated backup and replacement using mocked
+compilation. Actual M1918A2 item ID mapping, nine-column TSV frame
+format, and conflict retention with live fallback verified.
+No real C# compile/run available in workspace. V15 installation
+builds the runtime DLL locally; actual icon and ADS tests remain needed.
+All other V14 repair stages retained. AK5 pink magazine not changed:
+missing actual magazine bundle for verified shader repair.
+
+V14 EVIDENCE AND STATIC VALIDATION
+=================================
+The user's V13 log is direct runtime evidence: preview hooks installed,
+122 legacy model pairs, 124 item IDs. The listed trader previews all
+returned "no verified mesh bounds"; several gunsmith calls did repair.
+V14 removes this unconditional early return. Local shared mesh bounds
+can be projected with TransformPoint without depending on enabled or
+active-in-hierarchy renderers. If bounds remain unavailable, verified
+barrel-axis correction is still possible about the existing pivot.
+
+Using the user-supplied actual bundles and binary reader:
+- EVOLYS 5.56 and 7.62: 11 MeshFilter objects each; identical measured
+  normalized full-model barrel direction; distinct exact prefab IDs.
+- Valmet M78: 10 MeshFilters, measured axis.
+- KAC PDW: 9 MeshFilters, no static unique axis; live marker fallback.
+- X95 black: 7 MeshFilters, measured axis.
+- Installed M1918A2: 6 MeshFilters, measured axis.
+All six target records were successfully extracted by V14.
+Independent numerical test confirmed the eight-corner bounds conversion
+under nonuniform scaling, rotation and translation.
+
+ADS evidence: both EVOLYS containers have a unique aim_camera marker,
+default aim depth 0.08, finite far aim depth 0.30 and identical 20-entry
+TransformLinks ordering to the user's modern AKM full model. No valid
+existing aim-plane/rig values were overwritten. CLI metadata inspection
+of the actual uploaded SPT 5.0 Assembly-CSharp confirms
+EFT.Animations.ProceduralWeaponAnimation's InitWeaponData (4 arguments,
+WeaponPrefab is third), InitAimPlanes(WeaponPrefab), FindAimTransforms(),
+FindAimTransformsWithoutSights(), ClearPreviousWeapon(), IsAiming getter
+and setter, AimIndex getter, ScopeAimTransforms getter/setter, and
+SightNBone.Bone getter. It does not establish which of these fails live.
+The new hook invokes native no-sight discovery only for identified legacy
+weapons with no valid sight bones and a unique original aim marker.
+If it cannot recover a valid sight bone, it restores the old sight list.
+An actual aiming request is also logged, without forcing IsAiming.
+
+Python sources compile. A simulated V13->V14 client plugin installation
+verified existing V13 recognition, prior DLL backup, byte-verified new
+DLL replacement, and actual M1918A2 item ID -> bundle target mapping.
+Compilation was mocked for that test; no real Windows game/SDK is
+available in this environment. New C# must compile against the user's
+local assemblies, and C# live execution is NOT verified. The original
+V13 hooks were confirmed loaded by the user, but V14 is not yet tested
+in-game. No guarantees about every ADS failure or trader camera.
+The rest of V13's automatic repair code remains in the same launcher.
+
+V13 EVIDENCE AND VALIDATION
+===========================
+* User's actual installed M1918A2: matches stock modern MonoScript
+  property/type hashes and icon rotation; separate simple model absent.
+* User-supplied Arges IL: icon requests gated by custom template IDs;
+  preview orientation gated by M135 transform or its magazine.
+  Shield plugin uses its own shield-model component. No plugin disabled.
+* User-supplied 68 MB Assembly-CSharp interop metadata verifies actual
+  method names, arguments and native icon-cache Path accessor.
+* Installed M1918A2 sample produced exact target pair
+  weapon_dsa_sa58_762x51_container / M1918 and custom item ID
+  6a09f02c86f368092e4252e6, measured barrel axis +Z.
+* Also verified target extraction from M78, EVOLYS and KAC samples.
+  KAC axis was ambiguous offline; runtime uses verified live markers
+  or preserves its orientation.
+* Python compileall passed, C# syntax parsed without errors; actual
+  installed M1918 bundle job and cache repeat retained target records.
+* Mocked local build/deployment test verified missing-SDK guard,
+  successful staged installation and repeat backup, leaving Hawks DLL
+  byte-identical. This did NOT compile or execute the client code.
+* No Windows/.NET 10 SDK or running Tarkov available here. Client build
+  happens on the user's machine with their actual installed references.
+  Live orientation and ADS are not verified and cannot be guaranteed.
+  Runtime geometry correction is for temporary previews, not ADS rigs.
+
+V12 STATIC REPAIR VERIFICATION
+===============================
+Actual user-supplied mod archives and Unity 6 stock AKM/shaders:
+  EVOLYS 5.56: 2 stale effect references, 2 preview MonoScript
+    property hashes and 1 old shader reference corrected.
+  EVOLYS 7.62: 2 stale effect references and 2 preview MonoScript
+    property hashes corrected.
+  M78: 5 effect references and 2 preview migrations/metadata edits.
+  KAC PDW: 4 effect references and 2 preview migrations/metadata edits.
+The complete rebuilt archives parsed successfully. A second pass
+on each found zero further effect/preview edits. The EVOLYS shader
+repair also had zero further changes on repeat. Custom dependency
+shader discovery was tested with the supplied EVOLYS client_assets.
+
+Optics: a guard and metadata rewrite test on the supplied legacy
+Carcano scope used SIMULATED exact-match target metadata, not an
+actual current stock optic schema. Five local script objects updated
+and verified; repeat pass 0; mismatched type trees and missing targets
+preserved the source. No actual live optic migration has been verified.
+The stock optic schema is looked up in the installed game.
+
+FULL V12 WORKFLOW — 11 BUNDLE TEST INSTALLATION
+-----------------------------------------------
+With user's actual Unity 6 shaders, AKM, shared animations, CommonLib,
+11 sample mod bundles and a synthetic quest, one-click repair/install
+completed in 39.8 seconds using 3 worker processes:
+  11 processed, 10 changed, 1 shader ref, 23 effect refs, 22 audio clips,
+  58 animation references, 16 preview repairs, 6 quest fields,
+  1 server DLL updated. Original backed up; test mod installed.
+  20 unresolved animation refs; 6 bundles needed review. No verified
+  current stock optic schema and no generated PNG cache in fixture.
+This is a static test installation, not a live SPT session.
+
+V12 retains previous audio, animation, quest and installation
+functionality. New repair checks do not alter Hawks-Arges or stock
+game files. No guarantee of runtime behavior, absolute compatibility,
+ADS or UI orientation. This ZIP contains source and startup files only.
+
+V11 PREVIEW SCHEMA AND FULL WORKFLOW TESTS
+=========================================
+Static validation, not a live game test.
+
+The stock Unity 6 AKM and legacy M78 have the same original camera
+position, rotation and scale. Stock WeaponPrefab has an additional
+Renderers vector, and stock PreviewPivot.Icon has an overrideIcon sprite
+reference. V11 uses these exact modern definitions only when the complete
+legacy layout matches and the stock serialized defaults are verified.
+
+17 supplied weapon containers matched both legacy schemas. All 34
+components were migrated and re-read successfully. A second pass made
+zero schema edits. The M78, KAC PDW and M1918A2 archives were fully rebuilt
+and decompressed and their original audio/other resource files were
+verified byte-identical. Non-migrated serialized object values were
+checked byte-for-byte. An independent UnityPy reader successfully read
+the migrated M78 Renderers=[] and Icon.overrideIcon={fileID:0,pathID:0}.
+
+V11 AUTOMATIC WORKFLOW TEST
+---------------------------
+On the eight-bundle local sample installation with user's actual
+CommonLib, stock AKM and shared animation assets, the full one-click
+repair completed in 33.9 seconds with the actual audio decoder:
+ - 8 bundles processed and repaired
+ - 12 preview components migrated (8 weapon components, 4 part previews)
+ - 22 original firing clips converted
+ - 58 animation references remapped
+ - 16 unresolved animation references reported
+ - 6 quest fields migrated, 1 server DLL updated
+ - installation and original backup succeeded
+ - 4 bundles required review (no guarantee of runtime compatibility)
+The test fixture had no recognized generated PNG cache files.
+Older V10 cache test results are retained below for context. The
+V11 source schema change has not been validated inside Tarkov; the
+missing fields may not be the entire cause of off-screen models.
+No stock game assets, mod bundles, audio or binaries included in ZIP.
+
+V10 TEST RESULTS (static, local)
+================================
+Actual mod/game bundle samples supplied by the user were used only for
+validation. They are not included in this ZIP. No live Tarkov gameplay
+or TCF session was available to test.
+
+ORIGINAL AUDIO — actual bundle tests
+------------------------------------
+KAC PDW: 9 firing body clips converted, including four suppressed
+recordings previously converted by an older patcher that still had
+consistent short-burst double attacks (measured 68.8 ms bank cadence).
+The V10 second pass performed no further audio edits.
+X95 black: 9 converted; second pass 0.
+M1918A2: 9 converted; second pass 0.
+M78: all 9 previously converted recordings re-audited; 0 changed.
+Original Eco WW2 weapon container scan: 46 convertible body recordings
+across RP46, M1918A2, two Thompson variants, Cei Rigotti and STG44.
+Carcano and Kar98 recordings without evidence of repeated shots were
+preserved. Original recordings and separate tails were not replaced
+by other weapon sounds. Firing modes were not edited.
+
+EIGHT-BUNDLE AUTOMATIC WORKFLOW
+-------------------------------
+Test installation with supplied KAC, M78, X95 black/9mm, four parts,
+a recognized server DLL and a synthetic custom quest. Local CommonLib
+v4, Unity 6 shaders and shared animation assets supplied by the user.
+One-click full repair completed in 22.8 seconds in the test workspace:
+  8 bundles processed
+  4 bundles changed
+  22 audio clips converted (KAC 9, X95 black 9, X95 9mm 4)
+  58 animation references remapped
+  16 unresolved animation references reported
+  8 icon cameras checked
+  6 quest fields migrated; 1 quest file updated
+  1 server DLL updated
+  Original mod backed up and the repaired sample installed
+  4 bundles required review
+The test fixture lacked stock AKM icon reference in this full-batch run;
+the stock reference was tested separately below. Times are not a claim
+about full Armory performance or Windows execution.
+
+ICON VALIDATION
+---------------
+Synthetic transparent wide PNG with deliberately vertical silhouette:
+corrected to a horizontal silhouette, kept 300 x 100 dimensions,
+retained original PNG byte-for-byte in backup. A recognized square
+PNG was backed up for regeneration, and profile-folder PNG untouched.
+Corrected cache image is a heuristic, not a verified item identity.
+Actual M1918A2 custom bundle: chamber-to-muzzle axis verified in model
+coordinates. Using the user's actual stock Unity 6 AKM camera as
+reference, an intentionally injected end-on camera was corrected.
+Bytes outside the icon quaternion were unchanged. The original actual
+M1918 camera already agrees with stock AKM and was not changed.
+
+REMAINING RUNTIME VALIDATION
+---------------------------
+These tests are not proof of every real firing, burst, ADS, animation,
+inventory icon, trader or gunsmith behavior. Actual screenshots show
+orientation failures but original cache PNG files were not supplied.
+The correct cache location may differ or the game may ignore cached
+images. Square/ambiguous cases and UI-side rotation are not forcibly
+changed. Shared animation semantic aliases inferred from names have
+not been live-validated. Unresolved clips and unsupported assets are
+reported. The EVOLYS report confirms nine original body conversions by
+V9, but the actual EVOLYS bundle and a live ADS test are unavailable.
