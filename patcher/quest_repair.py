@@ -25,6 +25,8 @@ def report_text(r):
 
 def run_quest_only(mod,outparent,apply=False,log=print):
     root=Path(mod).resolve();outparent=Path(outparent).resolve()
+    from epic_compat import is_epic
+    if is_epic(root):raise ValueError("Epic's AIO quest schema has not been verified. Use its server compatibility profile.")
     if not root.is_dir():raise ValueError("Select the converted mod folder containing db / CustomQuests.")
     if outparent==root or root in outparent.parents or any(p.name.lower()=="mods" for p in [outparent,*outparent.parents]):
         raise ValueError("Choose an output/report folder outside the mod and live mods directory.")

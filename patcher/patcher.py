@@ -10,7 +10,7 @@ import quest_migration as qm
 import ads_template
 import category_migration
 from quest_repair import run_quest_only
-VERSION='0.21.0'
+VERSION='0.22.0'
 # V21 changes only item JSON; preserve compatible V20 asset scan cache.
 ASSET_CACHE_VERSION='0.20.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
@@ -70,6 +70,9 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
  root=Path(mod).resolve();shaderfile=Path(shaderfile).resolve() if shaderfile else None;outparent=Path(outparent).resolve()
  if not root.is_dir():raise ValueError('mod folder does not exist')
  if inside(outparent,root) or any(p.name.lower()=='mods' for p in [outparent,*outparent.parents]):raise ValueError('Choose an output/report directory outside the input folder and live mods directory.')
+ from epic_compat import is_epic, run as run_epic
+ if is_epic(root):
+  return run_epic(root,shaderfile,commonfile,outparent,apply=apply,serverdir=serverdir,log=log)
  reject_links(root)
  original,entries,files=read_manifest(root)
  missing=[k for k,p in files.items() if not p.is_file()]

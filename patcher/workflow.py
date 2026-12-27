@@ -56,11 +56,12 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     from animation_tools import run_animations
     from quest_repair import run_quest_only
     from conflicts import run_conflicts
+    from epic_compat import is_epic, run as run_epic, install_staged
     sources=[Path(p).resolve() for p in sources]
     if mode!="conflicts" and not sources and not skipped: raise SafetyError("No supported mod folders found.")
     out=require_outside(out,installation,sources)
     out.mkdir(parents=True,exist_ok=True)
-    validate_setup(installation,mode,options)
+    validate_setup(installation,"server" if mode=="full" and sources and all(is_epic(p) for p in sources) else mode,options)
     if apply: ensure_game_closed()
     batch=out/("BATCH-"+stamp());batch.mkdir()
     results=[]
@@ -68,7 +69,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V21 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V22 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
@@ -103,6 +104,31 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
         try:
             if apply: ensure_game_closed()
             plan=None
+            if is_epic(source) and job_mode in ("full","server"):
+                r,folder=run_epic(source,installation.shaders,installation.commonlib,batch,
+                    apply=apply,serverdir=installation.runtime,log=modlog)
+                status=r["status"];backup=None
+                if apply and r.get("file_repair") and status.startswith("COMPLETED"):
+                    if auto_install and options.install_review and source.parent==installation.mods:
+                        try:
+                            install_staged(source,folder,r)
+                            status="INSTALLED — EPIC SERVER ONLY; REVIEW REQUIRED"
+                            # Only index a successful write. The original is independently
+                            # backed up and verified before the DLL replacement.
+                            try:backup=register_file_backup(installation,source,folder,r,"epic-server")
+                            except Exception as e:log("Restore registration failed; original DLL retained in "+str(folder/"server-backup")+": "+str(e))
+                            if not backup:backup=folder/"server-backup"
+                        except Exception as e:
+                            status="INSTALL ERROR — CHECK BACKUP"
+                            log(str(e))
+                    else:
+                        status="READY — EPIC SERVER DLL ONLY; REVIEW REQUIRED"
+                summary="Server dependency migration only; original assets and client plugin unchanged."
+                if status.startswith("FAILED"):summary+=" "+"; ".join(n for n in r["global_notes"] if n.startswith("ERROR"))
+                record(dict(name=source.name,status=status,summary=summary,report=str(folder/"REPORT.txt"),plan=None,
+                            counts=r["counts"],repair_status=r["status"],backup=str(backup) if backup else None))
+                emit("phase",(i+1,n,f"{source.name}: finished"))
+                continue
             if job_mode=="quests":
                 # No need to copy multi-GB asset packs just to migrate a few JSON files.
                 if not (source/"db"/"CustomQuests").is_dir():

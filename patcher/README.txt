@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V21
+SPT 5.0 COMPATIBILITY PATCHER — V22
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V21 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V22 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -21,6 +21,30 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V22 — EXPERIMENTAL EPIC'S ALL IN ONE SERVER SUPPORT
+--------------------------------------------------
+Automatically recognizes EpicsAIO.dll (or the extracted Epic AIO
+folder), preserves its original GUID, and checks all used SPT and
+CommonLib assembly references against the actual installed target
+assemblies. It does not force old dependencies to load. The supplied
+5.0.5 DLL declares SPT ~4.1.0, CommonLib ~3.0.4. The intended
+validated metadata updates are ~5.0.0 and ~4.0.0 respectively.
+
+The actual supplied Epic DLL's CommonLib references were checked
+against the actual 4.0.0 CommonLib: all eight types and 14 members
+matched. Actual SPT 5.0 server assemblies are needed for remaining
+API checks. If any target/ref is missing or unverified, no replacement
+is made. Server compatibility is not an in-game success guarantee.
+
+One-button repair of an installed Epic mod stages and verifies only
+its server DLL, saves an original DLL backup, and registers that backup
+for Restore. No multi-GB copy required. External folders and the CLI
+stage a DLL in the report directory rather than installing it.
+Epic's licensed assets and separate client shader component remain
+untouched. This profile does NOT repair Epic's shaders, sounds,
+animations, icons or ADS, and does not guarantee TCF recognition.
+The other WTT-style repair stages are retained as before.
 
 V21 — VERIFIED STOCK CATEGORY MIGRATION FOR LEGACY MACHINE GUNS
 ---------------------------------------------------------------

@@ -1,3 +1,22 @@
+V22 VALIDATION — EPIC AIO EXPERIMENTAL SERVER PROFILE
+- Actual supplied EpicsAIO.dll: unsigned IL, GUID com.epicrangetime.aio,
+  SPT range ~4.1.0, CommonLib range ~3.0.4.
+- Verified actual CommonLib 4.0.0 assembly: 8 type references and 14
+  member references all present. Real SPT 5.0 server assemblies are
+  not available here. Strict validation correctly rejected the missing
+  actual SPTarkov.DI target, leaving original DLL unchanged.
+- Exercised metadata rewriting of the supplied server DLL with
+  explicitly mocked (not verified) target checks. Verified the two
+  ranges and preserved original GUID, original file and DLL length.
+  No transformed Epic DLL is included in this ZIP.
+- The uploaded ExpansionStorePlusPlus.Client.dll is a distinct mod
+  (com.goldini50.expansionstoreplusplus); it is not edited.
+- 5 synthetic tests pass: discovery, read-only scan, staging/installation/
+  restore of one DLL, missing API failure, and tamper rejection.
+- 4 existing category migration regression tests pass.
+- Python compileall passes. No live SPT/Unity game test performed.
+  Epic client shaders and assets are outside this experimental profile.
+
 V21 VALIDATION
 ==============
 - Actual LogOutput(7).log: runtime 1.7.0 loaded; native gate resolves
