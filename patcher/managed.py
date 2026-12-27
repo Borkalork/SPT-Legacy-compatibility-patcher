@@ -146,8 +146,8 @@ def semver(old,major):
  m=re.fullmatch(r'([~^]?)(\d)\.(\d)\.(\d)',old)
  if not m:return None
  return m.group(1)+str(major)+'.0.0'
-def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False):
- data=Path(path).read_bytes();pe=dnfile.dnPE(data=data)
+def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None):
+ data=Path(path).read_bytes() if source_data is None else source_data;pe=dnfile.dnPE(data=data)
  if pe.net is None:raise ValueError('native DLL not converted')
  # Only pure IL, unsigned server assemblies. Never modify BepInEx client plug-ins.
  if pe.net.struct.Flags!=1:raise ValueError('not a simple unsigned IL-only assembly')

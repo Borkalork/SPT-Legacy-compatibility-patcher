@@ -69,7 +69,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V22 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V23 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
@@ -123,7 +123,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
                             log(str(e))
                     else:
                         status="READY — EPIC SERVER DLL ONLY; REVIEW REQUIRED"
-                summary="Server dependency migration only; original assets and client plugin unchanged."
+                summary="Server code and dependency migration only; original assets and client plugin unchanged."
                 if status.startswith("FAILED"):summary+=" "+"; ".join(n for n in r["global_notes"] if n.startswith("ERROR"))
                 record(dict(name=source.name,status=status,summary=summary,report=str(folder/"REPORT.txt"),plan=None,
                             counts=r["counts"],repair_status=r["status"],backup=str(backup) if backup else None))

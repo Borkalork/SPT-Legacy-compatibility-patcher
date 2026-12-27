@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V22
+SPT 5.0 COMPATIBILITY PATCHER — V23
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V22 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V23 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -21,6 +21,32 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V23 — EPIC AIO SERVER BOOLEAN API MIGRATION
+------------------------------------------
+The real V22 installation report identified only three incompatible
+SPT Core member references: Slot.Required, TemplateItemProperties.
+CanSellOnRagfair, and TemplateItemProperties.ExaminedByDefault.
+The uploaded Epic 5.0.5 DLL uses Nullable<bool> for all three.
+
+V23 recognizes the exact original DLL fingerprint and checks the
+actual installed Core assembly for the corresponding bool members.
+It preserves the false values of the two setters, and preserves the
+optional-slot test: null paths are false and a present non-required
+slot is true. This is a narrow IL and metadata compatibility change,
+not a version-only dependency override. It verifies all changed
+references, call sites, branch targets, and unchanged method sizes.
+The normal strict target API validation is then run again on the
+migrated DLL before it can be staged and installed.
+
+If the current installed Core does not expose all three expected
+bool signatures, or the original DLL differs and still fails API
+checks, the patcher refuses to install it and writes a report.
+This is tested against the actual old DLL with simulated target API
+signatures; live SPT 5.0 target checks are performed on your PC.
+
+No changes to Epic assets, client DLLs or saved profiles. Other
+WTT-style repairs and the existing backup/restore flow are retained.
 
 V22 — EXPERIMENTAL EPIC'S ALL IN ONE SERVER SUPPORT
 --------------------------------------------------

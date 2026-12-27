@@ -1,3 +1,19 @@
+V23 VALIDATION — EPIC AIO BOOLEAN MIGRATION
+- User's real V22 report: only three SPT Core members failed.
+- Actual 79,872-byte original Epic DLL: confirmed the three old
+  Nullable<bool> references and their exact call sites.
+- In-memory IL + dependency conversion of real source passed with
+  simulated SPT target signatures/API checks and REAL CommonLib 4
+  validation (8 type/14 member references). Source remains intact;
+  converted file is same length, 54 bytes different; exact GUID
+  and new dependency ranges verified.
+- Actual SPT 5 target member signatures must pass on the user's PC.
+  No actual SPT 5 Core assembly or live game available for testing here.
+- 10 Epic profile/boolean unit tests and 4 prior category regression
+  tests passed; compileall passed.
+- No transformed source DLL, stock game assets, or third-party mod
+  assets in the archive.
+
 V22 VALIDATION — EPIC AIO EXPERIMENTAL SERVER PROFILE
 - Actual supplied EpicsAIO.dll: unsigned IL, GUID com.epicrangetime.aio,
   SPT range ~4.1.0, CommonLib range ~3.0.4.
