@@ -26,7 +26,7 @@ def report_text(r):
 def run_quest_only(mod,outparent,apply=False,log=print):
     root=Path(mod).resolve();outparent=Path(outparent).resolve()
     from epic_compat import is_epic
-    if is_epic(root):raise ValueError("Epic's AIO quest schema has not been verified. Use its server compatibility profile.")
+    epic = is_epic(root)
     if not root.is_dir():raise ValueError("Select the converted mod folder containing db / CustomQuests.")
     if outparent==root or root in outparent.parents or any(p.name.lower()=="mods" for p in [outparent,*outparent.parents]):
         raise ValueError("Choose an output/report folder outside the mod and live mods directory.")
@@ -41,7 +41,7 @@ def run_quest_only(mod,outparent,apply=False,log=print):
         qm.atomic_bytes(runfolder/"REPORT.txt",report_text(r).encode("utf-8"))
     try:
         log("Checking custom quest JSON only.")
-        changes,info=qm.plan(root);r["quest_migration"]=info
+        changes,info=qm.plan(root,localized_required=epic,quest_dirs_only=epic);r["quest_migration"]=info
         r["counts"]={key:info[key] for key in ("files_checked","quests_checked","files_to_change","quests_to_migrate","fields_to_add")}
         log(f"{info['quests_checked']} quests checked; {info['quests_to_migrate']} need migration; {info['fields_to_add']} missing fields.")
         if not info["found"]:raise ValueError("db / CustomQuests not found. Select the converted mod folder, not db or the SPT root.")

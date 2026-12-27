@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V23
+SPT 5.0 COMPATIBILITY PATCHER — V24
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V23 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V24 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -21,6 +21,33 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V24 — EPIC AIO QUEST SCHEMA MIGRATION
+-------------------------------------
+V23 successfully installed Epic's server DLL on the user's PC.
+The next actual server error was deserialization of BadgerQuests.json,
+which omitted required failMessageText, note, declinePlayerMessage,
+and changeQuestMessageText fields.
+
+V24 adds only missing quest-schema fields in recognized Epic
+db/CustomQuests/<trader>/Quests JSON definitions. It uses quest-ID
+localization keys, the pattern verified in all 866 quests of the user's
+SPT 5.0 reference, plus the six previously verified EFT schema defaults.
+The actual supplied BadgerQuests.json contains five quest definitions;
+four need a total of 24 added fields. Existing values, objectives,
+rewards, translations, item IDs and original mod identity are preserved.
+If a localization entry is missing, the key may appear as text.
+
+A single staged transaction handles the server DLL (only when needed)
+and the quest files. All originals are backed up and registered for
+Restore. A previously repaired DLL is not rewritten unnecessarily.
+An invalid layout or failed dependency check prevents installation.
+The Epic quest-only advanced mode also supports this schema.
+
+Actual Badger JSON migration, install/restore in a temporary directory,
+and all 20 automated tests passed. Live server and game asset validation
+remain pending. Epic bundles, client plugins, and save profiles are not
+altered by this profile.
 
 V23 — EPIC AIO SERVER BOOLEAN API MIGRATION
 ------------------------------------------

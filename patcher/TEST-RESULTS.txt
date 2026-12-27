@@ -1,3 +1,18 @@
+V24 VALIDATION — EPIC CUSTOM QUESTS
+- Actual user's server screenshot confirmed the four message fields.
+- Reference stock quests: 866/866 have nonempty strings matching
+  quest-ID + field-name format for all four missing message fields.
+- Actual supplied BadgerQuests.json: 5 quests, 4 migrated, 24 missing
+  fields inserted (6 previous EFT schema defaults plus message keys).
+  Checked original values are identical after removing added fields.
+- Tested actual Badger JSON on a temporary simulated installation
+  (server API check mocked), quest-only stage, installation, backup,
+  restore and repeat run. Original uploaded JSON remains unchanged.
+- 16 Epic automated tests and 4 original category regression tests
+  passed. Python compileall passed.
+- No actual Badger quest file or third-party mod assets included in ZIP.
+  SPT server startup and client gameplay not tested in this environment.
+
 V23 VALIDATION — EPIC AIO BOOLEAN MIGRATION
 - User's real V22 report: only three SPT Core members failed.
 - Actual 79,872-byte original Epic DLL: confirmed the three old

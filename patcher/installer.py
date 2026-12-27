@@ -417,9 +417,12 @@ def register_file_backup(installation, source, folder, report, mode):
         for f in report.get("quest_migration",{}).get("files",[]):
             if f.get("changes"):
                 records.append({"path":f["path"],"before":f["original_sha256"],"after":f["patched_sha256"]})
-    elif mode=="epic-server":
+    elif mode in ("epic-server","epic-server-data"):
         base=folder/"server-backup"
-        if report.get("file_repair"):records.append(report["file_repair"])
+        if mode=="epic-server-data":
+            records.extend(report.get("file_repairs",[]))
+        elif report.get("file_repair"):
+            records.append(report["file_repair"])
     if not records or not base.is_dir():return None
     if inside(base,installation.mods):raise SafetyError("File backup cannot be inside live mods.")
     tx=backups_root(installation)/(source.name+"-"+mode+"-"+stamp());tx.mkdir()
@@ -459,6 +462,10 @@ def undo_file_repair(installation, folder, j, log):
             if rel.parts[:2]!=("db","CustomQuests") or rel.suffix.lower()!=".json":raise SafetyError("Unsafe quest backup entry.")
         elif j.get("mode")=="epic-server":
             if len(rel.parts)!=1 or rel.name.casefold()!="epicsaio.dll":raise SafetyError("Unsafe Epic server backup entry.")
+        elif j.get("mode")=="epic-server-data":
+            from quest_migration import epic_quest_path
+            if not (len(rel.parts)==1 and rel.name.casefold()=="epicsaio.dll" or epic_quest_path(rel)):
+                raise SafetyError("Unsafe Epic server/data backup entry.")
         else:raise SafetyError("Unknown file backup mode.")
         target=checked_path(dest,rel);backup=checked_path(base,rel)
         if digest(backup)!=record["before"]:raise SafetyError(f"Original backup is damaged: {rel}")

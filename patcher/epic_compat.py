@@ -1,4 +1,4 @@
-"""Epic's AIO: server-code compatibility only. Never open or rewrite asset bundles."""
+"""Epic's AIO: server-code and quest-schema compatibility. Never open or rewrite asset bundles."""
 from pathlib import Path
 import hashlib
 import json
@@ -30,18 +30,18 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None, log=print):
-    """Prepare a server DLL only; never copy the mod or its bundles."""
+    """Prepare only server DLL and recognized quest JSON changes."""
     from managed import convert_dll, discover_targets, TARGETS
     from server_bundle import candidate_paths
     from installer import linked
-    from quest_migration import atomic_bytes
+    from quest_migration import atomic_bytes, plan as quest_plan, Change, checked_path
     input_path=Path(root)
     root, outparent = input_path.resolve(), Path(outparent).resolve()
     if linked(input_path) or not root.is_dir() or outparent.is_relative_to(root) or any(p.name.casefold()=="mods" for p in (outparent,*outparent.parents)):
         raise ValueError("Unsafe Epic input or output folder.")
     folder = outparent / (root.name+"-EPIC-SERVER-"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     folder.mkdir(parents=True)
-    r = dict(version="0.23.0", input=str(root), output=None, mode="SERVER CODE STAGE" if apply else "SERVER CODE CHECK",
+    r = dict(version="0.24.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
              status="INCOMPLETE", compatibility_profile="epics-aio", counts={"dlls_changed":0,"processed":0,"changed_bundles":0},
              global_notes=[], dlls=[], bundles=[])
     def note(msg):
@@ -52,10 +52,17 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
                *r["global_notes"]]
         for d in r["dlls"]:
             lines += ["",d["file"]+": "+d["status"],*d["notes"]]
+        q = r.get("quest_migration", {})
+        if q:
+            lines += ["", f"Custom quest files checked: {q['files_checked']}; quests checked: {q['quests_checked']}; fields to add: {q['fields_to_add']}"]
+            for f in q["files"]:
+                for c in f["changes"]:
+                    lines.append(f"{f['path']} | {c['id']} | add: " + ", ".join(c["added_fields"]))
+            lines.extend("REVIEW " + e for e in q["errors"])
         atomic_bytes(folder/"REPORT.txt", ("\n".join(lines)+"\n").encode())
     try:
         note("Epic profile: original mod GUID preserved. No asset bundles, textures, sounds, animations, client DLLs, or profile saves are inspected, copied or modified.")
-        note("REVIEW: Only the SPT and CommonLib server-code compatibility migration is attempted. Epic's separate client shader component and in-game behavior are not verified. TCF may still display the upstream version.")
+        note("REVIEW: Only the server-code and recognized quest-schema compatibility migration is attempted. Epic's separate client shader component and in-game behavior are not verified. TCF may still display the upstream version.")
         dll = server_dll(root)
         paths = [Path(commonfile)] if commonfile and Path(commonfile).is_file() else []
         paths.extend(candidate_paths(root, shaderfile, commonfile, serverdir, TARGETS))
@@ -68,20 +75,42 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
         notes = api_notes + notes
         if dll.read_bytes()!=original:raise ValueError("Server DLL changed during validation.")
         r["dlls"].append(dict(file=dll.name,status="validated server update" if new!=original else "already current",notes=notes))
+        pending=[]
         if new!=original:
+            pending.append(Change(Path(dll.name),original,new,[]))
             r["counts"]["dlls_changed"]=1
+        quest_changes, qinfo = quest_plan(root, localized_required=True, quest_dirs_only=True)
+        r["quest_migration"] = qinfo
+        r["counts"].update(quest_fields_to_add=qinfo["fields_to_add"], quest_files_changed=qinfo["files_to_change"], quests_checked=qinfo["quests_checked"])
+        if qinfo["errors"]:
+            raise ValueError("Epic quest schema requires review: "+"; ".join(qinfo["errors"]))
+        if qinfo["found"]:
+            note(f"Quest schema: {qinfo['quests_checked']} quests checked; {qinfo['fields_to_add']} missing fields across {qinfo['files_to_change']} files.")
+            if qinfo["fields_to_add"]:
+                note("Missing message fields use the stock SPT quest-ID localization-key format. Existing translations and quest content remain unchanged; untranslated keys may display as text.")
+        pending.extend(quest_changes)
+        if pending:
             if apply:
                 stage=folder/"server-stage";stage.mkdir()
                 backup=folder/"server-backup";backup.mkdir()
-                atomic_bytes(stage/dll.name,new)
-                atomic_bytes(backup/dll.name,original)
-                if (stage/dll.name).read_bytes()!=new or (backup/dll.name).read_bytes()!=original:
-                    raise ValueError("Server DLL staging verification failed.")
-                r["file_repair"]={"path":dll.name,"before":digest(original),"after":digest(new)}
+                records=[]
+                for change in pending:
+                    rel=change.relative
+                    live=checked_path(root,rel)
+                    if live.read_bytes()!=change.before:raise ValueError(f"{rel}: source changed during validation")
+                    dest=checked_path(stage,rel);saved=checked_path(backup,rel)
+                    dest.parent.mkdir(parents=True,exist_ok=True);saved.parent.mkdir(parents=True,exist_ok=True)
+                    atomic_bytes(dest,change.after);atomic_bytes(saved,change.before)
+                    if dest.read_bytes()!=change.after or saved.read_bytes()!=change.before:
+                        raise ValueError(f"{rel}: staging verification failed")
+                    records.append({"path":rel.as_posix(),"before":digest(change.before),"after":digest(change.after)})
+                r["file_repairs"]=records
+                # Retain the V23 single-DLL journal field for old tooling.
+                if new!=original:r["file_repair"]=records[0]
                 r["output"]=str(stage)
-                r["status"]="COMPLETED — SERVER DLL STAGED; REVIEW REQUIRED"
-            else:r["status"]="COMPLETED — SERVER UPDATE AVAILABLE; REVIEW REQUIRED"
-        else:r["status"]="COMPLETED — SERVER METADATA CURRENT; REVIEW REQUIRED"
+                r["status"]="COMPLETED — EPIC SERVER / QUEST FILES STAGED; REVIEW REQUIRED"
+            else:r["status"]="COMPLETED — EPIC UPDATE AVAILABLE; REVIEW REQUIRED"
+        else:r["status"]="COMPLETED — EPIC SERVER / QUEST FILES CURRENT; REVIEW REQUIRED"
     except Exception as e:
         r["status"]="FAILED — DO NOT INSTALL"
         note("ERROR "+str(e))
@@ -91,22 +120,27 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
     return r,folder
 
 def install_staged(root, folder, report):
-    """Replace only one validated DLL, after verifying original and staged hashes."""
+    """Apply the validated DLL and/or quest files as one verified transaction."""
     from installer import ensure_game_closed, linked
-    from quest_migration import atomic_bytes
+    from quest_migration import checked_path, Change, apply, epic_quest_path
     root,folder=Path(root),Path(folder)
-    record=report.get("file_repair")
-    if not record or not report["status"].startswith("COMPLETED"):
-        raise ValueError("No validated Epic server DLL was staged.")
+    records=report.get("file_repairs") or ([report["file_repair"]] if report.get("file_repair") else [])
+    if not records or not report["status"].startswith("COMPLETED"):
+        raise ValueError("No validated Epic server or quest files were staged.")
     dll=server_dll(root)
-    if dll.name!=record["path"]:raise ValueError("Unexpected Epic DLL filename.")
-    stage=folder/"server-stage"/dll.name;backup=folder/"server-backup"/dll.name
-    if any(linked(p) for p in (stage.parent,backup.parent,stage,backup)):raise ValueError("Linked staging files refused.")
-    original=backup.read_bytes();new=stage.read_bytes()
-    if digest(original)!=record["before"] or digest(new)!=record["after"] or digest(dll.read_bytes())!=record["before"]:
-        raise ValueError("Epic server DLL or staging files changed; rerun patcher.")
+    stage=folder/"server-stage";backup=folder/"server-backup"
+    if any(linked(p) for p in (root,folder,stage,backup)):
+        raise ValueError("Linked staging paths refused.")
+    changes=[];seen=set()
+    for record in records:
+        rel=Path(record["path"])
+        if rel in seen or not (rel==Path(dll.name) or epic_quest_path(rel)):
+            raise ValueError("Unexpected or duplicate Epic repair path: "+str(rel))
+        seen.add(rel)
+        live=checked_path(root,rel);saved=checked_path(backup,rel);staged=checked_path(stage,rel)
+        original=saved.read_bytes();new=staged.read_bytes()
+        if digest(original)!=record["before"] or digest(new)!=record["after"] or digest(live.read_bytes())!=record["before"]:
+            raise ValueError(f"{rel}: source or staging files changed; rerun patcher.")
+        changes.append(Change(rel,original,new,[]))
     ensure_game_closed()
-    atomic_bytes(dll,new)
-    if digest(dll.read_bytes())!=record["after"]:
-        atomic_bytes(dll,original)
-        raise ValueError("Server DLL write verification failed; original restored.")
+    apply(root,changes)
