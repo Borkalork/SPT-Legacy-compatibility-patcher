@@ -1,4 +1,4 @@
-"""SPT 5.0 WTT Patcher V24 — guided desktop launcher."""
+"""SPT 5.0 WTT Patcher V25 — guided desktop launcher."""
 from __future__ import annotations
 import json
 import os
@@ -87,7 +87,7 @@ class Launcher:
         return outer,inner
 
     def build(self):
-        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V24")
+        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V25")
         r.configure(bg=BG)
         w=min(1180,r.winfo_screenwidth()-35);h=min(890,r.winfo_screenheight()-80)
         r.geometry(f"{max(w,860)}x{max(h,650)}")
@@ -99,7 +99,7 @@ class Launcher:
         left=tk.Frame(header,bg=NAVY);left.pack(side="left",fill="x",expand=True)
         tk.Label(left,text="SPT Compatibility Patcher",bg=NAVY,fg="white",font=(FONT,20,"bold")).pack(anchor="w")
         tk.Label(left,text="SPT 5.0  /  WTT and supported mod packs",bg=NAVY,fg="#B8CBD7",font=(FONT,10)).pack(anchor="w",pady=(2,0))
-        tk.Label(header,text="V24",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
+        tk.Label(header,text="V25",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
         body=ttk.Frame(r,padding=(16,12,16,10));body.pack(fill="both",expand=True)
 
         box,setup=self.card(body,10);box.pack(fill="x",pady=(0,10))

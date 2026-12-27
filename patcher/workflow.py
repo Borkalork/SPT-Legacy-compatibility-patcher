@@ -69,7 +69,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V24 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V25 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
@@ -202,11 +202,11 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
         # backend PNG download store. Never rotate random sptappdata images.
         try:
             from runtime_preview import run as runtime_preview
-            emit("phase",(1,1,"Installing the client-side legacy preview and ADS compatibility plugin"))
+            emit("phase",(1,1,"Installing the client-side material, preview and ADS compatibility plugin"))
             row=runtime_preview(installation,batch,results,apply,log)
-            record({"name":"Runtime trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
+            record({"name":"Runtime shader / trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
         except Exception as e:
-            record(dict(name="Runtime trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
+            record(dict(name="Runtime shader / trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
     return results,batch
 
 

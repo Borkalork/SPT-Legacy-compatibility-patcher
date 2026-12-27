@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V24
+SPT 5.0 COMPATIBILITY PATCHER — V25
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,19 +8,50 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V24 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V25 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
    confirm once.
 5. The launcher checks every detected supported installed mod, repairs
-   and installs supported changes, then builds the preview client plugin.
+   and installs supported changes, then builds the material / preview client plugin.
 6. Launch SPT normally. Test semi-auto, full-auto, burst (where supported),
    ADS, inspections, trader and gunsmith weapon previews.
+   Inspect the previously pink items and search BepInEx/LogOutput.log
+   for MATERIAL REPAIRED, MATERIAL CHECKED, and MATERIAL REVIEW.
 
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V25 — MULTI-PACK MATERIAL / SHADER RECOVERY
+---------------------------------------------
+The latest actual client log confirms Epic and WTT assets are loading.
+The actual prior WTT-Armory report shows legacy Epic shader names
+without unique Unity 6 replacements. Bright magenta models generally
+indicate a shader failure, not a missing texture file.
+
+The same one-click repair now adds a runtime material recovery stage to
+the existing independent client plugin. Data-only manifest keys and
+item definitions identify mod assets, including Epic. Native item
+factory/pool and icon/preview hooks use exact SPT 5.0 method signatures
+verified against the supplied client metadata. Working shaders remain
+untouched. When an unsupported/error shader is detected on a mod item,
+the plugin tries a supported stock opaque shader on a runtime copy
+only if the original albedo can be recovered, retaining compatible
+original normal and metallic maps. Transparent, optical, emissive,
+cutout and ambiguous masked materials are deliberately left for review.
+Visual appearance may differ from the original custom shader.
+The new per-mod icon hash refreshes relevant previously cached icons.
+No original bundles or third-party client DLLs are modified by this
+runtime stage. Existing server, quest, animation, audio, preview and
+ADS repairs remain in the same launcher.
+
+Actual shader fallback names and factory method signatures verified
+from the supplied SPT files; static tests only. The client DLL builds
+on the user's machine against the local API; live recovery is not
+verified here. If an item remains pink, the MATERIAL log lines identify
+why or whether the hook recognized a failed shader.
 
 V24 — EPIC AIO QUEST SCHEMA MIGRATION
 -------------------------------------

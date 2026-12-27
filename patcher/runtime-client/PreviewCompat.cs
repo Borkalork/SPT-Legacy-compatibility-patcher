@@ -13,7 +13,7 @@ using EFT.UI.WeaponModding;
 
 namespace SptWttPreviewCompat
 {
-    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.7.0")]
+    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.8.0")]
     public sealed class Plugin : BasePlugin
     {
         private static Plugin Self;
@@ -46,7 +46,8 @@ namespace SptWttPreviewCompat
                         Uprights[key]=f.Length==9?ParseDirection(f,6):null;
                     }
                 }
-                if (Models.Count == 0) { Log.LogWarning("No verified legacy preview model targets; inert."); return; }
+                MaterialCompat.Install(dir,Log);
+                if (Models.Count == 0) { Log.LogWarning("No verified legacy weapon model targets; orientation/ADS hooks are inert."); return; }
                 // These exact methods were checked in the user's SPT 5.0 interop assembly.
                 Type iconType = AccessTools.TypeByName("ItemIconCreator");
                 Type hashType = AccessTools.TypeByName("IconsHash");

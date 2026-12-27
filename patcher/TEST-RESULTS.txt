@@ -1,3 +1,28 @@
+V25 VALIDATION — MULTI-PACK RUNTIME SHADER RECOVERY
+- Actual LogOutput(8).log: Epic and other packs redirect asset loads;
+  prior WTT Armory report: AK5C_Mag_Body has unknown old shader ID
+  6460779701002745770; legacy Epic Opaque and Transparent shaders
+  have no unique equivalent in the existing offline remap.
+- Actual SPT 5.0 shader catalog contains Standard, Legacy Shaders/Bumped
+  Diffuse and Legacy Shaders/Diffuse.
+- Verified actual supplied SPT 5.0 Assembly-CSharp metadata:
+  Item.get_Prefab -> EFT.ResourceKey, ResourceKey.get_path -> string,
+  ObjectsFactory.PopOrCreate(ResourceKey,PoolsCategory) -> GameObject,
+  two InstantiateWithoutPool overloads, two CreateItem overloads,
+  CreateItemUsablePrefab/CreateCleanLootPrefab/CreateLootPrefab,
+  and ItemIconCreator.PoseModelByPivot/PoseModelByBounds plus
+  IconsHash.GetItemHash(Item). Exact signature checks at runtime.
+- 18 patcher unit tests (including two new material-target manifest tests)
+  and four category regression tests passed. Python compileall passed.
+- No original asset bundle is read for runtime material target gathering;
+  only manifests and item-definition metadata. No game assets or DLLs
+  included in ZIP. Runtime clone repair is independent of asset patching.
+- Not live tested. This environment lacks full Unity/BepInEx interop and
+  the Windows .NET 10 SDK; launcher builds against the local installation,
+  keeps the older plugin on build failure, and reports runtime results.
+  Fallback shaders may change material appearance; missing or specialized
+  maps are deliberately flagged rather than replaced with invented textures.
+
 V24 VALIDATION — EPIC CUSTOM QUESTS
 - Actual user's server screenshot confirmed the four message fields.
 - Reference stock quests: 866/866 have nonempty strings matching
