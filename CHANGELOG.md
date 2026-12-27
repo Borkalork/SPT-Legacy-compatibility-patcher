@@ -2,7 +2,20 @@
 
 Changes are listed by released patcher build. Confirmed play-test results are separated from static validation.
 
-## V21 — current experimental build
+## V28 — current build
+
+- Identifies legacy controllers with an empty Base Layer and a populated Hands layer.
+- Corrects the shared native idle-state query for ADS and bipod deployment only on the verified SPT 5.0 build and matching legacy controllers. Preserves original state names, clips, restrictions, and layer order.
+- Retains the earlier material/shader, optic, orientation, audio, quest and metadata repairs.
+- Maintainer report: the launcher compiled and installed successfully, discovering 173 verified legacy Hands controllers. The maintainer confirmed the reported EVOLYS issue was fixed in game.
+- Detection is not proof that all 173 controllers or every mod combination have been tested.
+
+## V22–V27
+
+- Added Epic's All In One compatibility, recognized quest migration, material recovery, and installed-stock category discovery.
+- Corrected the V26 client build errors in V27.
+
+## V21
 
 - Added a local stock-template category migration for eligible legacy machine-gun definitions, using the installed database rather than hardcoded replacement category IDs.
 - Kept the V20 discrete optic migration and the earlier preview/orientation repairs.

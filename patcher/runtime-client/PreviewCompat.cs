@@ -13,10 +13,11 @@ using EFT.UI.WeaponModding;
 
 namespace SptWttPreviewCompat
 {
-    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.9.1")]
+    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.10.0")]
     public sealed class Plugin : BasePlugin
     {
         private static Plugin Self;
+        private static readonly Dictionary<string,string> LegacyHands = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, Vector3?> Models = new Dictionary<string, Vector3?>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, Vector3?> Uprights = new Dictionary<string, Vector3?>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string,string> ItemModels = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -39,6 +40,7 @@ namespace SptWttPreviewCompat
                 {
                     string[] f = line.Split('\t');
                     if ((f.Length == 2 || f.Length==3) && f[0] == "I" && f[1].Length == 24) { ItemIds.Add(f[1]); if(f.Length==3)ItemModels[f[1]]=f[2]; }
+                    if (f.Length==4 && f[0]=="H") LegacyHands[f[1]+"\t"+f[2]]=f[3];
                     if ((f.Length==9 || f.Length==6) && f[0]=="M")
                     {
                         string key=f[1]+"\t"+f[2];
@@ -48,6 +50,7 @@ namespace SptWttPreviewCompat
                 }
                 MaterialCompat.Install(dir,Log);
                 CategoryReference.Install(Log);
+                LegacyHandsGate.Install(Log,LegacyHands);
                 if (Models.Count == 0) { Log.LogWarning("No verified legacy weapon model targets; orientation/ADS hooks are inert."); return; }
                 // These exact methods were checked in the user's SPT 5.0 interop assembly.
                 Type iconType = AccessTools.TypeByName("ItemIconCreator");
@@ -1004,7 +1007,7 @@ namespace SptWttPreviewCompat
             long off=p.ToInt64()-m.BaseAddress.ToInt64();
             return m.State==0x1000&&(m.Protect&0x101)==0&&off>=0&&(ulong)off+(uint)bytes<=m.RegionSize.ToUInt64();
         }
-        private static IntPtr MethodAddress(FieldInfo f)
+        internal static IntPtr MethodAddress(FieldInfo f)
         {
             try
             {

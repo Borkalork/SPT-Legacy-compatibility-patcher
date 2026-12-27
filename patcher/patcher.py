@@ -10,9 +10,9 @@ import quest_migration as qm
 import ads_template
 import category_migration
 from quest_repair import run_quest_only
-VERSION='0.24.0'
+VERSION='0.25.0'
 # V21 changes only item JSON; preserve compatible V20 asset scan cache.
-ASSET_CACHE_VERSION='0.20.0'
+ASSET_CACHE_VERSION='0.21.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
 from conflicts import run_conflicts
 from dependency_scan import graph_scan

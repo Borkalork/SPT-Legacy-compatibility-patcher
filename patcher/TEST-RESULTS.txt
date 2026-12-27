@@ -1,3 +1,15 @@
+V28 VALIDATION — LEGACY HANDS LAYER COMPATIBILITY
+================================================
+Input evidence:
+- Actual user GameAssembly.dll SHA-256: 7bf233e173ea5b936fd1e8a78124ac1795784d9b28ed530b18f72d0fc834396f.
+- Read-only native analysis confirmed both ADS and bipod operations call FirearmsAnimator.IsIdling, which queries layer zero through ObjectInHandsAnimator.CurrentStateNameIs.
+- Actual user EVOLYS 5.56 and 7.62 controller bundles both matched the empty Base Layer and actual Hands.IDLE state at layer 1. Both exact prefab/controller associations were confirmed.
+- The fix redirects only this native state's layer argument for verified legacy controllers; it does not set the aiming/bipod result or change original clips.
+- Seven new layout/target tests passed. Python syntax compilation passed. Existing category, materials and V27 build-source regression checks passed.
+- Full test discovery ran 28 test entries; 18 passed; 10 errors were due to missing dnfile/dncil dependencies in this execution environment (Epic tests, unchanged code). No Windows .NET SDK or live game is available here.
+- MaterialCompat.cs unchanged byte-for-byte from V27; prior audio/animation/quest/optic and other compatibility code kept unchanged. Cache version bumped once to discover new layout evidence.
+- Client code checked against real supplied interop method names, signatures and native method RVAs; actual local Windows compilation and in-game ADS/bipod checks remain required.
+
 V27 VALIDATION — LOCAL CLIENT BUILD HOTFIX
 - Actual Windows V26 compiler reported CS0012 (IBitStream overload)
   and CS0117 (two Paths.ConfigPath uses).

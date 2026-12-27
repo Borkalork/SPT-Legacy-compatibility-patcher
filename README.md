@@ -4,15 +4,16 @@ An independent, open-source, local compatibility patcher for legacy WTT-style mo
 
 ## Download
 
-**Current build: V21 (experimental compatibility build).**
+**Current build: V28 (EVOLYS ADS/bipod compatibility confirmed in maintainer testing).**
 
-[Download the V21 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V21.zip)
+[Download the V28 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V28.zip)
 
 [Changelog](CHANGELOG.md) · [Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new/choose) · [Known issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
 
 ## What it does
 
 - Repairs supported shader and material references, animation controllers, and original firing-audio asset references.
+- Detects verified legacy empty-base/Hands-layer layouts and corrects the native idle-state query used by ADS and bipod deployment on the verified SPT 5.0 build.
 - Processes supported legacy item categories, quests, dependencies, and server-mod compatibility metadata.
 - Repairs supported inventory icons, trader previews, gunsmith presentation, and discrete optic schemas.
 - Detects installed supported mod folders and runs its repair stages through one launcher.
@@ -40,12 +41,12 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 | WTT SUSAT scope | Confirmed working in a maintainer play test after V20 |
 | Trader and gunsmith preview orientation | Improved in maintainer testing; some models may still need review |
 | Original firing audio / animations | Supported repair stages; not verified across every weapon |
-| EVOLYS 5.56 and 7.62 ADS | **Still unresolved after V21**; tracked in [issue #1](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/1) |
+| EVOLYS ADS and bipod deployment | **Fixed in V28 according to the maintainer’s live test**; other affected legacy controllers require individual testing |
 | Other legacy mods | Case-by-case; no universal compatibility guarantee |
 
 ## Source and development
 
-The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The V21 source was imported directly from the existing V21 ZIP.
+The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The source and ZIP are the V28 build that the maintainer compiled, installed, and tested. The installer compiles the independent client plugin against the local SPT installation.
 
 Read [the detailed launcher instructions](patcher/README.txt), [validation results](patcher/TEST-RESULTS.txt), and [contribution guide](CONTRIBUTING.md).
 
@@ -55,7 +56,7 @@ python -m compileall -q patcher
 python -m unittest discover -s tests -v
 ```
 
-These tests do not launch Unity or establish live compatibility with SPT.
+These tests do not launch Unity or establish live compatibility with SPT. V28's Windows build and the EVOLYS repair were separately confirmed in the maintainer's installation. Other mod combinations and game builds are not guaranteed.
 
 ## License and attribution
 

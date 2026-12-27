@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V27
+SPT 5.0 COMPATIBILITY PATCHER — V28
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V27 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V28 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,31 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V28 — LEGACY HANDS LAYER COMPATIBILITY (ADS AND BIPOD)
+====================================================
+The supplied SPT 5.0 GameAssembly.dll confirms both Idling.SetAiming
+and FirearmController.ToggleBipod depend on FirearmsAnimator.IsIdling.
+That routine checks current animation-state names at layer 0.
+Both supplied EVOLYS original controllers have an empty Base Layer
+at 0 and a valid Hands.IDLE state at layer 1.
+
+The scanner now identifies that exact layout in uniquely associated
+mod weapon controllers, and includes it in the client target list.
+The independent client plugin checks the installed GameAssembly SHA-256
+and exact native method identities, verifies the live mod prefab/controller,
+and redirects only IsIdling's original CurrentStateNameIs layer-0 query
+to layer 1. The game still evaluates the original state names, return values,
+movement, malfunction, overlap, bipod attachment and operation restrictions.
+No weapon stats, animation clips, layer order, base-game files or third-party
+plugin code are changed. Nonmatching builds or layouts are preserved.
+
+BepInEx LogOutput.log shows HANDS-GATE VERIFIED, REDIRECT, STATE, IDLE
+and BIPOD results. The previous category, shader, orientation, audio,
+optic, quest and other fixes remain in Repair & install all.
+This is a source-level and real-asset validated candidate, not a live
+Windows/Unity gameplay test. Actual bipod animation/event behavior
+may require further verification after the native idle gate passes.
 
 V27 — CLIENT BUILD HOTFIX
 -------------------------
