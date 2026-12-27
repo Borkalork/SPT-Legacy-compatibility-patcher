@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V26
+SPT 5.0 COMPATIBILITY PATCHER — V27
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V26 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V27 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,22 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V27 — CLIENT BUILD HOTFIX
+-------------------------
+The user's actual V26 compiler reported CS0012 for the unrelated
+IBitStream MongoID constructor overload and CS0117 for the unavailable
+Paths.ConfigPath API. V27 resolves MongoID(string) by exact reflection
+and optionally references the locally installed BitPacking.dll if
+present. The runtime reference path is derived from the verified
+Assembly-CSharp.dll interop parent (BepInEx/config), not from the
+unavailable BepInEx property. No game assets or native aiming state
+are modified by these changes.
+
+All V26 category discovery and V25 material recovery remain in the same
+one-click launcher. The runtime plugin is still built on the user's
+machine and the previous working plugin is kept if compilation fails.
+Actual Windows build and live ADS verification remain pending.
 
 V26 — EVOLYS CATEGORY DISCOVERY AND ADS VERIFICATION
 ----------------------------------------------------

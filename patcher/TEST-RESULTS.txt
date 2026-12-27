@@ -1,3 +1,19 @@
+V27 VALIDATION — LOCAL CLIENT BUILD HOTFIX
+- Actual Windows V26 compiler reported CS0012 (IBitStream overload)
+  and CS0117 (two Paths.ConfigPath uses).
+- Removed direct overloaded MongoID constructor call; exact string
+  constructor is obtained through reflection. Added optional local
+  BitPacking.dll reference when present.
+- Removed both unavailable Paths.ConfigPath references; derive the
+  config directory from the same verified BepInEx/interop DLL used
+  for the category reference fingerprint.
+- 25 patcher Python tests plus 4 existing category regression tests
+  passed (29 total), including 2 new source/dependency tests.
+- Python compileall passed. V25 MaterialCompat.cs unchanged.
+- This environment does not have the complete Windows client
+  references or .NET SDK. Actual Windows compilation and ADS
+  remain unverified; a failed build leaves the existing plugin.
+
 V26 VALIDATION — EVOLYS CATEGORY DISCOVERY
 - Actual older LogOutput(7).log: EVOLYS 7.62 instantiated
   MachineGunTemplate, ADS request reached native Idling.SetAiming

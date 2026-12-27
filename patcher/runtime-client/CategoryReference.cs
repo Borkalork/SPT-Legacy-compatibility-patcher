@@ -59,7 +59,12 @@ namespace SptWttPreviewCompat
             try
             {
                 var type=registry.GetType();
-                var id=new EFT.MongoID(M60);
+                // Resolve the exact string overload at runtime. A direct C# constructor
+                // call makes Roslyn resolve the unrelated IBitStream overload too.
+                var ctor=typeof(EFT.MongoID).GetConstructor(new[]{typeof(string)});
+                if(ctor==null)throw new MissingMethodException("EFT.MongoID(string)");
+                object id=ctor.Invoke(new object[]{M60});
+                if(id==null)throw new InvalidOperationException("Stock ID construction returned null");
                 // Lookup the one exact stock item; never enumerate or export the game database.
                 var get=AccessTools.Method(type,"get_Item",new[]{typeof(EFT.MongoID)});
                 if(get!=null && typeof(ItemTemplate).IsAssignableFrom(get.ReturnType))
@@ -110,12 +115,23 @@ namespace SptWttPreviewCompat
                     if(!Reported){Reported=true;Log.LogWarning("CATEGORY REVIEW stock identity: template="+type+" parent="+parentId+" node="+node+" prefab="+prefab);}
                     return;
                 }
+                // The launcher reads BepInEx/config beside the same interop DLL.
+                // Derive that directory from the loaded DLL rather than using a
+                // BepInEx Paths property unavailable in this game's build.
+                string assemblyPath=typeof(ItemTemplate).Assembly.Location;
+                var interop=new FileInfo(assemblyPath).Directory;
+                var bepInEx=interop?.Parent;
+                if(interop==null || bepInEx==null ||
+                   !string.Equals(interop.Name,"interop",StringComparison.OrdinalIgnoreCase) ||
+                   !string.Equals(bepInEx.Name,"BepInEx",StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Cannot verify the loaded BepInEx/interop location");
+                string configDirectory=Path.Combine(bepInEx.FullName,"config");
                 string digest;
-                using(var stream=File.OpenRead(typeof(ItemTemplate).Assembly.Location))
+                using(var stream=File.OpenRead(assemblyPath))
                     digest=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-                string file=Path.Combine(Paths.ConfigPath,ReferenceName);
+                string file=Path.Combine(configDirectory,ReferenceName);
                 string row=string.Join("\t",new[]{"WTT-CATEGORY-V1",digest,M60,parentId,type,prefab,node})+"\n";
-                Directory.CreateDirectory(Paths.ConfigPath);
+                Directory.CreateDirectory(configDirectory);
                 string temp=file+".tmp";
                 try {File.WriteAllText(temp,row);File.Move(temp,file,true);}
                 finally {if(File.Exists(temp))File.Delete(temp);}
