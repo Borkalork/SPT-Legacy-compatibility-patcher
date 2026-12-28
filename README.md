@@ -1,6 +1,6 @@
 # SPT Legacy Compatibility Patcher
 
-An independent, open-source, local compatibility patcher for legacy WTT-style mods on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
+I built this free, open-source patcher to bring older WTT-style mods back to life on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
 
 ## Download
 
@@ -25,11 +25,11 @@ V32 corrects the server assembly version check that prevented V31 from patching 
 
 Not every mod, weapon, asset graph, game build, or mod combination is supported. A successful static conversion is not proof of full in-game compatibility.
 
-## Audio, textures, and icon limitations
+## Audio, textures, and icons
 
-The patcher includes dedicated audio and texture repair stages, not just server-version compatibility changes. It attempts to restore original firing sounds and resolve broken material and shader references using assets already present in the user's installation.
+I spent a lot of time fixing broken firing sounds, pink textures, missing materials, shaders, animations, and inventory previews. This isn't just a version-number change. The patcher actually attempts to repair the assets in your installed mods.
 
-Inventory icons, trader previews, and gunsmith presentation have also received substantial attention. Some icons may still look incorrect, misaligned, or otherwise imperfect. According to the maintainer, some of these defects were already present in the original legacy mods. Every reasonable effort has been made to improve them without replacing original artwork or claiming universal compatibility. Newly introduced defects should still be reported.
+Some icons will still look off. Some were already messed up in the original mods, and I did what I could to make them look as good as possible without replacing the original artwork. If you find a new issue, please report it. I can't test every single item myself.
 
 ## Install and run
 
@@ -48,13 +48,13 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 
 | Area | Status |
 | --- | --- |
-| SPT 5.0.1 server assemblies | All 5 target assemblies verified and supported mods installed in a maintainer batch run (including True North, Armory, and Epic AIO); live gameplay remains unverified for this build |
-| WTT SUSAT scope | Confirmed working in a maintainer play test after V20 |
-| Trader and gunsmith preview orientation | Improved in maintainer testing; some models may still need review |
+| SPT 5.0.1 server assemblies | All 5 target assemblies verified and supported mods installed in my batch test (including True North, Armory, and Epic AIO); live gameplay remains unverified for this build |
+| WTT SUSAT scope | Confirmed working in my play test after V20 |
+| Trader and gunsmith preview orientation | Improved in my testing; some models may still need review |
 | Original firing audio / animations | Supported repair stages; not verified across every weapon |
 | Missing or pink textures | Shader and material repair stages included; unresolved assets may remain |
 | Inventory icons | Best-effort repairs; some inherited defects or conversion issues may remain |
-| EVOLYS ADS and bipod deployment | **Fixed in V28 according to the maintainer’s live test**; other affected legacy controllers require individual testing |
+| EVOLYS ADS and bipod deployment | **Fixed in V28 in my live test**; other affected legacy controllers require individual testing |
 | Other legacy mods | Case-by-case; no universal compatibility guarantee |
 
 ## Source and development
@@ -71,45 +71,39 @@ python -m compileall -q .
 python -m unittest discover -s tests -v
 ```
 
-All 59 automated tests passed during V32 packaging. A subsequent SPT 5.0.1 maintainer batch report confirmed successful installation of the supported mods and compilation of the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in the maintainer's installation.
+All 59 automated tests passed during V32 packaging. My subsequent SPT 5.0.1 batch test confirmed successful installation of the supported mods and compilation of the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in my own installation.
 
-## Community moderation and project independence
+## Why I'm hosting this on GitHub instead of the Forge
 
-This project is independently maintained and distributed through GitHub following a moderation dispute with the SPT Forge community.
+I was banned after building a tool to help people use older mods on newer versions of SPT. I was told I needed permission from individual mod creators and that I refused to listen. I disagree with that reasoning.
 
-The maintainer was banned following a disagreement over whether permission from individual mod authors was required to develop and distribute a local compatibility patcher. A moderator subsequently stated that the ban was for not obtaining permission and refusing to listen. The maintainer disputes that justification and believes the decision reflects moderation bias toward established mod authors rather than a fair assessment of the patcher's actual design.
+I'm not uploading anyone else's mods. You have to download them from their original creators, install them yourself, and run my patcher locally. I use WTT CommonLib as an open-source dependency. Its license does not give me ownership of anyone else's assets, and I've never claimed that it does.
 
-The distinction is important:
+### Moderator bias, favoritism, and gatekeeping
 
-- This repository distributes an independent compatibility tool, not copies of original third-party mods.
-- Users must obtain and install their original mods separately from their respective creators.
-- Repairs are performed locally on the user's installation.
-- WTT CommonLib is an open-source dependency; its license and attribution requirements remain applicable.
-- The patcher does not prevent original authors from maintaining, updating, or distributing their own work.
+From my experience, the Forge's handling of this project shows favoritism toward established creators and a lack of willingness to understand what a new developer is actually building. Instead of judging the patcher on what it does, the discussion centered on permission and the objections of established creators.
 
-### Creator favoritism and gatekeeping
+I respect the work that goes into making mods. That doesn't mean I agree with gatekeeping independent compatibility tools or treating new developers as though their work is automatically less legitimate. If there's a specific licensing problem with my code, show me what it is. The source is available for anyone to inspect.
 
-The maintainer considers this moderation decision an example of gatekeeping that discourages new mod developers. Established creators deserve credit and respect for their work, but their community standing should not substitute for a transparent technical or licensing review of an independent project.
+I built this because I wanted to keep older mods playable. I'm not stopping anyone from updating their own work, taking credit for their mods, or distributing copies of them. I believe new developers deserve the same fair treatment as established ones.
 
-In the maintainer's view, treating a local compatibility utility as though it were unauthorized redistribution misunderstands the purpose and distribution model of this project. Requiring newcomers to obtain approval from established creators without clearly identifying the applicable rule or licensing issue creates an unnecessary barrier to participation. The maintainer calls for consistent moderation standards, transparent explanations, and equal treatment of established and new developers.
+This project will stay on GitHub. If you want to contribute, report bugs, or improve compatibility, you're welcome here. Criticize the decisions and the code, not people personally.
 
-The maintainer believes compatibility projects should be evaluated on their actual code, distribution practices, applicable licenses, and technical merits, rather than the status or influence of their developers within a community. Open-source dependency licensing does not automatically grant rights to unrelated third-party assets, and this project does not claim otherwise.
+## Battlestate Games and Team 715
 
-GitHub will remain the independent distribution and development platform for this project. Technical criticism, reproducible bug reports, licensing concerns, and constructive contributions are welcome. Personal attacks and harassment of Forge moderators or mod authors are not encouraged.
+I also think players deserve to know about the relationship between Battlestate Games and Team 715. This isn't something I made up because of a disagreement with the Forge.
 
-## Independence from the game and community platforms
+Babel reported in 2022 that Battlestate Games partnered with Team 715, that Nikita Buyanov and the group's leader promoted each other's work, and that the group's leader announced plans to fight against Ukrainian forces. PC Gamer has covered photographs of Buyanov with the group and references to it inside Tarkov. UNITED24 Media reported in December 2025 that Battlestate leadership helped raise funds for Russian military equipment.
 
-Escape from Tarkov is developed by Battlestate Games, a studio with Russian origins. This patcher is independent of Battlestate Games, SPT, and the Forge.
+Here are the sources so you can read them yourself:
 
-The maintainer also has concerns about published reports connecting Battlestate Games leadership to Team 715, a Russian group whose members have reportedly supported or participated in Russia's invasion of Ukraine. Reports describe mutual promotion, in-game references, personal associations, and alleged involvement of Battlestate leadership in fundraising for Russian military equipment.
+- [Babel: Battlestate Games and Team 715 (2022)](https://babel.ua/en/texts/80120-escape-from-tarkov-and-war-thunder-developers-keep-silent-about-the-war-and-stay-friends-with-the-occupiers-world-of-tanks-creators-are-still-on-the-russian-market-trying-to-please-everyone-and-save-p)
+- [PC Gamer: Battlestate Games and its ties to Russian war supporters (November 2025)](https://www.pcgamer.com/games/fps/escape-from-tarkov-fans-are-scrutinizing-alleged-sympathies-for-the-russian-invasion-of-ukraine-within-battlestate-games-if-i-could-refund-it-i-would/)
+- [UNITED24 Media: Team 715 ties and military fundraising (December 2025)](https://united24media.com/latest-news/escape-from-tarkov-gaming-studio-faces-backlash-over-ties-to-russian-paramilitary-supporters-14006)
 
-Sources:
+I find those connections unacceptable. I haven't found financial records proving that SPT or the Forge itself sends money to Team 715, or tracing specific game purchases to the group. My criticism of Forge moderation is separate from those financial questions.
 
-- [Babel (2022): Battlestate Games and its relationship with Team 715](https://babel.ua/en/amp/texts/80120-escape-from-tarkov-and-war-thunder-developers-keep-silent-about-the-war-and-stay-friends-with-the-occupiers-world-of-tanks-creators-are-still-on-the-russian-market-trying-to-please-everyone-and-save-p)
-- [PC Gamer (November 15, 2025): Scrutiny of alleged ties to supporters of the invasion](https://www.pcgamer.com/games/fps/escape-from-tarkov-fans-are-scrutinizing-alleged-sympathies-for-the-russian-invasion-of-ukraine-within-battlestate-games-if-i-could-refund-it-i-would/)
-- [UNITED24 Media (December 4, 2025): Reported ties and military fundraising allegations](https://united24media.com/latest-news/escape-from-tarkov-gaming-studio-faces-backlash-over-ties-to-russian-paramilitary-supporters-14006)
-
-These reports warrant scrutiny and transparency. They do not independently establish direct transfers of game revenue to Team 715 or demonstrate that SPT or the Forge finances the group. The maintainer encourages users to make informed decisions about the platforms they support.
+My patcher is independent of Battlestate Games, SPT, and the Forge.
 
 ## License and attribution
 
