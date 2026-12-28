@@ -14,7 +14,9 @@ V32 corrects the server assembly version check that prevented V31 from patching 
 
 ## What it does
 
-- Repairs supported shader and material references, animation controllers, and original firing-audio asset references.
+- Repairs supported broken texture, shader, and material references that can cause pink or missing surfaces on legacy models.
+- Repairs supported original weapon firing-audio references, preserving the original mod's sound assets where possible.
+- Repairs supported animation controllers and related legacy asset references.
 - Detects verified legacy empty-base/Hands-layer layouts and corrects the native idle-state query used by ADS and bipod deployment on the verified SPT 5.0 build.
 - Processes supported legacy item categories, quests, dependencies, and server-mod compatibility metadata.
 - Repairs supported inventory icons, trader previews, gunsmith presentation, and discrete optic schemas.
@@ -22,6 +24,12 @@ V32 corrects the server assembly version check that prevented V31 from patching 
 - Creates backups and diagnostic reports; unsupported or ambiguous changes are flagged for review.
 
 Not every mod, weapon, asset graph, game build, or mod combination is supported. A successful static conversion is not proof of full in-game compatibility.
+
+## Audio, textures, and icon limitations
+
+The patcher includes dedicated audio and texture repair stages, not just server-version compatibility changes. It attempts to restore original firing sounds and resolve broken material and shader references using assets already present in the user's installation.
+
+Inventory icons, trader previews, and gunsmith presentation have also received substantial attention. Some icons may still look incorrect, misaligned, or otherwise imperfect. According to the maintainer, some of these defects were already present in the original legacy mods. Every reasonable effort has been made to improve them without replacing original artwork or claiming universal compatibility. Newly introduced defects should still be reported.
 
 ## Install and run
 
@@ -44,6 +52,8 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 | WTT SUSAT scope | Confirmed working in a maintainer play test after V20 |
 | Trader and gunsmith preview orientation | Improved in maintainer testing; some models may still need review |
 | Original firing audio / animations | Supported repair stages; not verified across every weapon |
+| Missing or pink textures | Shader and material repair stages included; unresolved assets may remain |
+| Inventory icons | Best-effort repairs; some inherited defects or conversion issues may remain |
 | EVOLYS ADS and bipod deployment | **Fixed in V28 according to the maintainer’s live test**; other affected legacy controllers require individual testing |
 | Other legacy mods | Case-by-case; no universal compatibility guarantee |
 
@@ -77,9 +87,19 @@ The distinction is important:
 - WTT CommonLib is an open-source dependency; its license and attribution requirements remain applicable.
 - The patcher does not prevent original authors from maintaining, updating, or distributing their own work.
 
+### Creator favoritism and gatekeeping
+
+The maintainer considers this moderation decision an example of gatekeeping that discourages new mod developers. Established creators deserve credit and respect for their work, but their community standing should not substitute for a transparent technical or licensing review of an independent project.
+
+In the maintainer's view, treating a local compatibility utility as though it were unauthorized redistribution misunderstands the purpose and distribution model of this project. Requiring newcomers to obtain approval from established creators without clearly identifying the applicable rule or licensing issue creates an unnecessary barrier to participation. The maintainer calls for consistent moderation standards, transparent explanations, and equal treatment of established and new developers.
+
 The maintainer believes compatibility projects should be evaluated on their actual code, distribution practices, applicable licenses, and technical merits, rather than the status or influence of their developers within a community. Open-source dependency licensing does not automatically grant rights to unrelated third-party assets, and this project does not claim otherwise.
 
 GitHub will remain the independent distribution and development platform for this project. Technical criticism, reproducible bug reports, licensing concerns, and constructive contributions are welcome. Personal attacks and harassment of Forge moderators or mod authors are not encouraged.
+
+## Independence from the game and community platforms
+
+Escape from Tarkov is developed by Battlestate Games, a studio with Russian origins. This patcher is independent of Battlestate Games, SPT, and the Forge. The maintainer encourages users to scrutinize the ownership, financial relationships, and policies of the platforms they support. The Russian origins of the game developer do not by themselves establish ownership of independent community projects or prove financial support for any third-party organization.
 
 ## License and attribution
 
