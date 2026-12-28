@@ -2,6 +2,14 @@
 
 I built this free, open-source patcher to bring older WTT-style mods back to life on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
 
+## V34 in development — full optic compatibility
+
+I'm working on V34 with one goal: full compatibility with every legacy optic on SPT 5.0.0 and 5.0.1. That includes red dots, holographic sights, magnifiers, combined sight and magnifier setups, and variable-power scopes.
+
+I'm using working stock optics, including the EOTech G33, EXPS3 and XPS3, as references to fix broken glass, pink textures, missing reticles, incorrect shaders, and magnifier materials across older mods. The goal is to make the original optics work properly without replacing their models or textures.
+
+V34 has passed 87 automated tests, but it still needs in-game validation. I'm aiming for complete optic compatibility rather than a handful of individual fixes. V34 is still in development and is not the current public release.
+
 ## Download
 
 **Current build: V32 — V31 with SPT 5.0.1 compatibility.**
