@@ -1,8 +1,28 @@
 # Changelog
 
-Changes are listed by released patcher build. Confirmed play-test results are separated from static validation.
+Public releases and in-development builds are listed separately. Confirmed play-test results are separated from static validation.
 
-## V34 — expanded optic shader compatibility (current build)
+## V37 — blanket optic scanning and weapon preview overhaul (in development)
+
+- Removes directory and filename assumptions for declared Epic AIO optic bundles and uses verified component graphs to select repairs, including eligible discrete scopes, magnifier hybrids and standalone collimators.
+- Adds a final two-axis orientation check for custom weapon previews and works toward matching vanilla weapon rotation axes using verified installed stock AKM and HK416 rigs.
+- Requests highest available LOD in eligible preview models, refreshes custom icon cache keys and improves bitmap filtering.
+- 105 regression tests passed. All 26 supplied legacy optic bundles were statically repaired after renaming/nesting them, including nine magnifier combinations, 16 ACOG variants and a two-mode SUSAT. Repeat runs made zero changes.
+- Client plugin compilation and in-game ADS, rotation, preview detail and icon validation remain pending. Missing source geometry and unsupported special optic component layouts cannot be guessed or reconstructed.
+- Superseded public ZIP downloads were removed from the main branch; Git history is preserved. V34 remains the public download while I test these changes.
+
+## V36 — ACOG white ADS repair (development test build)
+
+- Migrates verified legacy scope components to current optic settings, using the current locally installed ACOG or verified discrete stock reference.
+- All 16 supplied ACOG variants and all nine earlier magnifier combinations passed static repair and repeat-run tests; 100 regression tests passed.
+- TA01's shared body/lens renderer needs live testing, and some custom material references still need review.
+
+## V35 — magnifier compatibility (development test build)
+
+- Adds verified two-mode magnifier camera, script and glass migration against the installed HHS-1 reference.
+- Nine supplied Epic AIO magnifier combinations passed static checks and were installed in my SPT 5.0.1 batch; runtime confirmation remains separate.
+
+## V34 — expanded optic shader compatibility (latest public build)
 
 - Adds schema-based recovery for verified legacy optical glass, holographic reticles, magnified reticles and lens materials, using locally installed stock EOTech EXPS3, XPS3 and HHS-1/G33 references.
 - Corrects validation of current G33 lens shader properties and preserves valid shaders, original textures, reticle assets, models and unrelated materials.
@@ -25,7 +45,7 @@ Changes are listed by released patcher build. Confirmed play-test results are se
 - Accepts verified SPT 5.0.x server assemblies, including 5.0.1.0, and CommonLib 4.0.x rather than requiring the exact 5.0.0.0 build.
 - Retargets managed references and supported version metadata to the actual installed assemblies; retains API validation and original dependencies.
 - Applies the same installed-version checks to True North, WTT Armory and Epic AIO's recognized server-code migration.
-- 59 automated tests passed. A maintainer's SPT 5.0.1 batch verified all five dependency assemblies, installed the supported mods, and compiled the runtime compatibility plugin. Full live gameplay on V32 has not yet been confirmed.
+- 59 automated tests passed. My SPT 5.0.1 batch verified all five dependency assemblies, installed the supported mods, and compiled the runtime compatibility plugin. Full live gameplay on V32 has not yet been confirmed.
 
 ## V29–V31
 
@@ -38,7 +58,7 @@ Changes are listed by released patcher build. Confirmed play-test results are se
 - Identifies legacy controllers with an empty Base Layer and a populated Hands layer.
 - Corrects the shared native idle-state query for ADS and bipod deployment only on the verified SPT 5.0 build and matching legacy controllers. Preserves original state names, clips, restrictions, and layer order.
 - Retains the earlier material/shader, optic, orientation, audio, quest and metadata repairs.
-- Maintainer report: the launcher compiled and installed successfully, discovering 173 verified legacy Hands controllers. The maintainer confirmed the reported EVOLYS issue was fixed in game.
+- My launcher compiled and installed successfully, discovering 173 verified legacy Hands controllers. I confirmed the reported EVOLYS issue was fixed in game.
 - Detection is not proof that all 173 controllers or every mod combination have been tested.
 
 ## V22–V27
@@ -53,17 +73,17 @@ Changes are listed by released patcher build. Confirmed play-test results are se
 - Reuses the V20 asset scan cache when fingerprints match.
 - Preserves other item-definition properties during supported category migration, with staged installation and backups.
 - Static validation: category migration tested using the EVOLYS definition and a synthetic stock reference; not a live game test.
-- **Known issue:** both EVOLYS variants still fail ADS in maintainer testing after V21. See [issue #1](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/1).
+- **Known issue:** both EVOLYS variants still fail ADS in my testing after V21. See [issue #1](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/1).
 
 ## V20
 
 - Added local structural migration for supported legacy discrete optic schemas and corresponding lens shader references.
-- WTT SUSAT was confirmed working in the maintainer's subsequent play test.
+- WTT SUSAT was confirmed working in my subsequent play test.
 
 ## V19
 
 - Improved trader, inventory, and gunsmith preview fitting and orientation using observed model/sprite geometry.
-- Maintainer testing showed improvement, although not every model or rotation was confirmed.
+- My testing showed improvement, although not every model or rotation was confirmed.
 
 ## Earlier builds
 
