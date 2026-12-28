@@ -20,6 +20,77 @@ V32 corrects the server assembly version check that prevented V31 from patching 
 
 [Changelog](CHANGELOG.md) · [Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new/choose) · [Known issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
 
+## Everything I've fixed so far
+
+This is the running list of repairs I've added across the patcher's development. Some have been confirmed in my own game, while others have passed asset, API, or installation checks and still need more playtesting.
+
+| Repair | What's been fixed or added |
+| --- | --- |
+| SPT 5.0.0 and 5.0.1 | Server assembly discovery, legacy version requirements, CommonLib 4.x support, and validated server API/reference migration. |
+| Server discovery | Finds the real server executable and assemblies even when the installation uses a Windows shortcut or relocated server directory. |
+| Original weapon audio | Repairs supported legacy firing loops, repeated shots, audio banks and dependency references. Keeps the original recordings rather than substituting another weapon's sounds. |
+| Pink and missing textures | Repairs supported stale shader references, material assignments, texture dependencies and eligible runtime materials while retaining original texture data. |
+| Weapon animations | Repairs recognized legacy animation references, controller compatibility and shared animation dependencies. Missing or ambiguous animations still need investigation. |
+| ADS and bipod deployment | Fixed the EVOLYS aiming and bipod issue in my V28 playtest by correcting the idle-state check for verified legacy Hands controllers. |
+| Weapon categories | Migrates supported legacy machine-gun categories to the correct installed SPT LMG/SAW categories when the stock reference can be verified. |
+| Optics | Migrates supported legacy discrete-optic schemas, camera/effect references, lens shaders and reticle materials; the WTT SUSAT worked in my V20 playtest. V34 expands optic shader repairs. |
+| Inventory and trader icons | Addresses rotated, inverted, poorly framed and stale cached icons using verified model geometry and targeted cache refreshes. Some inherited icon problems remain. |
+| Gunsmith and weapon previews | Repairs recognized legacy prefab and preview metadata, camera orientation and model framing, including some mixed custom/vanilla assemblies. |
+| Weapon effects | Repairs verified obsolete effect references, including supported smoke/material references and related dependencies. |
+| Custom quests | Migrates recognized legacy quest JSON, including missing fields in Epic's All In One, while preserving objectives, rewards and existing values. |
+| Legacy server mods | Supports verified server DLL metadata and API changes, including Epic's server boolean API migration. |
+| Mod conflict detection | Scans recognized item definitions and bundle keys for duplicates or conflicts without deleting items or modifying unrelated mods. |
+| Installation and recovery | One-button batch repair, staged installation, original-file backups, restore support, reusable scan caches, and detailed reports. |
+
+## Mods with compatibility work so far
+
+These are the mods recognized and processed by my compatibility patcher, not a claim that every asset or feature in every pack has been tested in game.
+
+### Installed or specific compatibility work verified
+
+| Mod | Current compatibility status |
+| --- | --- |
+| WTT True North (`c11-tn-4`) | Server compatibility work and V34 optic shader repairs installed. Further animation and bundle review required. |
+| WTT Armory | Server, audio, material, preview and optic compatibility work; V34 optic shader repairs installed. Remaining category and animation references need review. |
+| Defibrillator | Server DLL repair installed in V32; V34 found no additional supported changes. Bundle review remains. |
+| EpicRangeTime — Epic's All In One | Supported server API and quest compatibility migrations. V34 reports server and recognized quest files current; original assets and client plugin are unchanged by the Epic-specific repair profile. |
+
+### Other recognized legacy mods
+
+The following packs were scanned by V34. No additional supported changes were needed or made in that run, and review flags remain. This is partial compatibility coverage, not a full in-game certification.
+
+- ChoccyRPG7
+- Claymores
+- DynamicDestruction
+- Eco-Attachment-Emporium
+- Eco-WW2-Pack
+- Hawks-Arges
+- Hawks-RoNShields
+- Make-STM-great-again
+- RetextureGearAndClothing
+- ScopeRetextureBlack
+- spt_22lr
+- WTT-Legends
+
+WTT ServerCommonLib is a required dependency for the applicable mods, not a mod the patcher rewrites. Denmarino.MP5K is **not supported yet**: its server metadata compatibility could not be established, so the patcher refused to install changes. Other unsupported layouts are safely skipped rather than being force-patched.
+
+### Latest V34 development batch (SPT 5.0.1)
+
+- Verified all 5 target server assemblies.
+- Checked 2,511 item IDs: no duplicate IDs or conflicting bundle keys found in recognized definitions.
+- Preserved 983 previously converted audio clips across the reported packs.
+- Installed optic shader/reference updates in True North and WTT Armory.
+- Compiled and installed the independent runtime compatibility plugin, with 173 verified legacy Hands controllers, 174 verified model pairs, 189 custom preview item IDs, and 2,001 verified shader identities detected.
+- No live gameplay validation was performed for this V34 batch. Review flags identify areas to investigate, not confirmed in-game defects.
+
+## Expanding compatibility to more legacy mods
+
+I'm not stopping at WTT or the mods listed above. I'm continuing to add support for older mods that haven't been updated for SPT 5.0, especially those without an expected update in the near future. There are a lot of good mods that people still want to use, and I want to give those mods a chance to work again without asking the original creators to redistribute anything or giving up their original assets.
+
+My next priorities are full optic compatibility, remaining animation and material issues, and support for more legacy server and asset layouts. If there's an older mod you want to use, open a GitHub issue with its name, original version, your SPT version, and any relevant logs or patch reports. I'll use those reports to help expand compatibility.
+
+The goal is to make as many older mods playable as possible, not to simply change version numbers and hope they work.
+
 ## What it does
 
 - Repairs supported broken texture, shader, and material references that can cause pink or missing surfaces on legacy models.
