@@ -108,7 +108,7 @@ namespace SptWttPreviewCompat
         }
         private static void HashPostfix(Item item,ref int __result)
         {
-            try{if(ContainsTarget(item))__result^=unchecked((int)0x6A30030D);}
+            try{if(ContainsTarget(item))__result^=unchecked((int)0x6A34041D);}
             catch(Exception e){Once("hash","MATERIAL REVIEW hash: "+e.Message);}
         }
         private static bool ResourceTarget(EFT.ResourceKey key)
@@ -310,23 +310,60 @@ namespace SptWttPreviewCompat
             }
             catch{return false;}
         }
+        private static bool HasAll(Material material,params string[] properties)
+        {
+            foreach(string property in properties)if(!material.HasProperty(property))return false;
+            return true;
+        }
+        private static bool VerifyOpticShader(Material material,string shaderName)
+        {
+            // SPT 5.0.x stock HHS-1/G33 and EXPS3 prove separate native roles.
+            // Glass may have deliberately unassigned maps; reticles must
+            // retain a real original mark. Do not synthesize texture data.
+            switch(shaderName)
+            {
+                case "CW FX/OpticSight":
+                    return HasAll(material,"_MarkLightness","_MarkTex","_MaskTex","_MaskTex2","_Shifts","_Scales","_ShiftDirection","_NormalHideness")
+                        && TextureFor(material,new[]{"_MarkTex"})!=null;
+                case "CW FX/Collimator":
+                    return HasAll(material,"_Color","_MarkShift","_MarkScale","_HDR","_MarkTex","_FadeTex","_NoiseTex")
+                        && TextureFor(material,new[]{"_MarkTex"})!=null;
+                case "Custom/OpticGlass":
+                    return HasAll(material,"_Color","_ReflectColor","_SpecColor","_FresPow","_FresAdd","_NormalHideness","_Shininess","_SpecPower","_SwitchToSightMultiplier","_Cube","_MainTex","_SpecTex");
+                case "CW FX/OpticLens":
+                    // The actual Unity 6 shader exposes the new names, not
+                    // the obsolete _FresPow/_SpecPower pair.
+                    return HasAll(material,"_EnvTex","_MainColor","_FresnelColor","_FresnelPower","_SwitchToSight")
+                        && TextureFor(material,new[]{"_EnvTex"})!=null;
+                case "CW FX/BackLens":
+                    return HasAll(material,"_Color","_Offset");
+                default:
+                    return true;
+            }
+        }
         private static Material RecoverExact(Material original,string label,int id)
         {
-            if(!VerifiedShaders.TryGetValue(SourceName(original.name),out string shaderName))return null;
+            if(!VerifiedShaders.TryGetValue(SourceName(original.name),out string shaderName))
+            {
+                if(Protected(label))Once("no-evidence:"+label,"MATERIAL REVIEW no unique verified optical shader identity: "+label);
+                return null;
+            }
             Material copy=null;
             try
             {
                 Shader shader=Shader.Find(shaderName);
-                if(!shader || !shader.isSupported)return null;
+                if(!shader || !shader.isSupported)
+                {
+                    Once("exact-unavailable:"+label,"MATERIAL REVIEW verified shader unavailable in this session: "+label+" => "+shaderName);
+                    return null;
+                }
                 copy=new Material(original);
                 copy.shader=shader;
-                // These roles have verified native shader layouts. Do not convert a
-                // missing/malformed reticle to an opaque or fabricated texture.
-                if(shaderName=="CW FX/OpticSight" &&
-                    (!copy.HasProperty("_MarkLightness") || !TextureFor(copy,new[]{"_MarkTex"})))return null;
-                if(shaderName=="CW FX/OpticLens" &&
-                    (!copy.HasProperty("_FresPow") || !copy.HasProperty("_SpecPower")))return null;
-                if(shaderName=="CW FX/BackLens" && !copy.HasProperty("_Offset"))return null;
+                if(!VerifyOpticShader(copy,shaderName))
+                {
+                    Once("exact-schema:"+label,"MATERIAL REVIEW verified optical shader layout or original texture unavailable: "+label+" => "+shaderName);
+                    return null;
+                }
                 if(Broken(copy,out _))return null;
                 if(!Protected(shaderName) && !Protected(label) && IsOpaque(copy) && copy.HasProperty("_MainTex") &&
                    !TextureFor(copy,Albedo))

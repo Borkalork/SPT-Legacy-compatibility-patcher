@@ -101,3 +101,16 @@ Updated: managed.py, epic_bool_port.py, epic_compat.py, patcher.py,
 workflow.py, launcher_ui.py, runtime_preview.py, START-PATCHER.cmd,
 release documentation. Added tests/test_v32_patch_versions.py.
 No V29 asset repair or independent client C# module removed.
+
+V33: retained all V32 files and runtime-client sources. Extended managed
+metadata selection and repeat-safe audio; added review_flags.py and
+tests/test_v33_regressions.py. Asset cache context bumped to 0.33.0.
+Version labels and package documents updated. 73 tests passed.
+
+V34: retained V33 audio, server, animation, ADS, material integrity, optic
+component and icon preview repairs. Added optic_materials.py, typed
+stock-schema shader evidence, unanimous stale base pointer remaps, and
+updated runtime exact optical shader validation with new icon hash salt.
+Runtime C# plugin version 1.13.0. Asset cache context 0.34.0.
+87 tests passed, real reference material inspection and synthetic stale
+pointer idempotence verified. No upstream asset bytes packaged.

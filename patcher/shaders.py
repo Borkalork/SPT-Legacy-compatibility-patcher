@@ -80,8 +80,16 @@ def patch(a,zblob,engine,edits,notes):
  local_names={}
  if a.shaders():local_names=full_names(zblob)
  ptrmap={};changed=0;fid=a.externals.index(engine.path)+1 if engine.path in a.externals else len(a.externals)+1;new_external=None
- for o,name,pos,ref in a.mat_ptrs():
+ mats=list(a.mat_ptrs())
+ from optic_materials import plan_base_repairs
+ # Do not override a known remap or a supported current shader.
+ fallback=plan_base_repairs(a,engine,mats)
+ for o,name,pos,ref in mats:
   target,warning=engine.match(a,local_names,ref)
+  if target is None and ref in fallback:
+   target,role=fallback[ref]
+   notes.append(f'OPTIC SCHEMA VERIFIED {name}: stale base-game shader {ref[1]} -> {role}')
+   warning=None
   if warning:notes.append(f'REVIEW {name}: {warning}')
   if target is None:continue
   new=(fid,target)

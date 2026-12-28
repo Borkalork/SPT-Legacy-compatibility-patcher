@@ -41,7 +41,7 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
         raise ValueError("Unsafe Epic input or output folder.")
     folder = outparent / (root.name+"-EPIC-SERVER-"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     folder.mkdir(parents=True)
-    r = dict(version="0.32.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
+    r = dict(version="0.34.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
              status="INCOMPLETE", compatibility_profile="epics-aio", counts={"dlls_changed":0,"processed":0,"changed_bundles":0},
              global_notes=[], dlls=[], bundles=[])
     def note(msg):

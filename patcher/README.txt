@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V32
+SPT 5.0 COMPATIBILITY PATCHER — V34
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V32 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V34 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,86 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V34 — EOTECH / G33 OPTIC SHADER FIX
+---------------------------------
+The supplied game log showed Hidden/InternalErrorShader on optical
+glass, magnifier and reticle slots. The existing runtime plugin
+restored most opaque bodies and mounts but intentionally rejected
+unverified special materials.
+
+Stock Unity 6 EXPS3, XPS3 and HHS-1 bundles supplied by the user
+confirm separate material roles:
+  Custom/OpticGlass       = holographic glass / compatible old glass
+  CW FX/Collimator        = holographic reticle
+  CW FX/OpticSight        = magnified reticle
+  CW FX/OpticLens         = current magnifier glass
+  CW FX/BackLens          = rear-lens material
+The current G33 lens has _EnvTex, _MainColor, _FresnelColor,
+_FresnelPower and _SwitchToSight. Earlier runtime code incorrectly
+required obsolete _FresPow and _SpecPower properties on that shader.
+
+V34 compares original typed saved material properties with these
+verified roles. Unknown stale base-game shader pointers are repaired
+only when ALL materials sharing the pointer match the same unique
+profile and the destination shader identity is in the actual local
+SPT shader catalog. Exact pre-existing pointer remaps still take
+precedence. The separate discrete optic migration remains untouched.
+The runtime stage also uses typed evidence for broken materials.
+Legacy lens materials with the complete older glass layout can use
+the verified Custom/OpticGlass equivalent rather than an unrelated
+opaque shader or a modern lens with missing native fields. Native
+G33 lens validation now uses the actual Unity 6 properties. Original
+reticle textures are required for reticle repair. Valid shaders are
+left alone. No source textures, models, reticles or stock bundle bytes
+are included in the patcher.
+
+V34 refreshes the targeted icon cache once by changing the runtime
+material icon hash salt. The static asset cache is also invalidated
+once. New logs include OPTIC SCHEMA VERIFIED and detailed reasons for
+any unsupported optical material. No blanket alpha or transparency
+overrides, mesh hiding, or modifications to working optics.
+
+87 automated tests passed. 26 stock reference material instances
+matched the correct four role profiles. A synthetic stale shader
+pointer in a supplied legacy SUSAT bundle was fixed and retested with
+zero second-pass edits; six materials and nine texture objects were
+preserved. Actual affected mod bundles and live Windows gameplay
+were not available to test (including Reticle Surrogate and MARS).
+If a pink optic remains, send its original mod bundle, bundles.json,
+and fresh BepInEx LogOutput.log.
+
+V33 — REPEAT-SAFE AUDIO AND METADATA DISCOVERY
+---------------------------------------------
+The V32 batch report on SPT 5.0.1 verified 5/5 target assemblies
+and reported 2,511 unique recognized item IDs, no conflicts, 11
+Armory sound clips converted, and a blocked Denmarino.MP5K DLL.
+
+- Audio: earlier versions could re-cut their own generated PCM.
+  V33 preserves exact patcher-generated recordings and separately
+  reports how many were preserved. New source clips can still be
+  converted with the existing individual waveform checks. Suspicious
+  previous conversions are flagged; compare with the original backup
+  instead of repeatedly adding or cutting a tail.
+- Server metadata: in addition to the original ModMetadata layout,
+  V33 recognizes a uniquely named concrete metadata subclass if
+  its fully qualified base type is found in an actual verified SPT
+  target assembly. The original signature checks, version checks,
+  GUID rules, and fail-closed installation guard remain active.
+  The MP5K DLL itself was not available for testing. If it still
+  fails, send its REPORT.txt and your original DLL for diagnosis.
+- Reports: separate rejected integrity edits, bundles flagged only
+  for a preserved custom icon camera, and all other review bundles.
+  Count late dependency warnings as well. Review flags and unresolved
+  references are not confirmed in-game defects. Existing icon artwork
+  and the runtime material, shader, ADS, trader and gunsmith repairs
+  are preserved. No speculative animation or texture IDs are mapped.
+- The first V33 scan invalidates V32's asset scan cache; later scans
+  can reuse results for unchanged inputs.
+
+73 automated tests passed, including all 59 previous tests. No
+Windows SPT installation or live game test was available for V33.
+Use a fresh extraction and the existing Repair & install all button.
 
 V32 — SPT 5.0.1 TRUE NORTH / ARMORY / EPIC AIO STARTUP FIX
 ----------------------------------------------------------

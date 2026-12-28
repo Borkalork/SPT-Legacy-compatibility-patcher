@@ -13,7 +13,7 @@ using EFT.UI.WeaponModding;
 
 namespace SptWttPreviewCompat
 {
-    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.12.0")]
+    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.13.0")]
     public sealed class Plugin : BasePlugin
     {
         private static Plugin Self;

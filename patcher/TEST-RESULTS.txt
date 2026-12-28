@@ -1,3 +1,43 @@
+V34 — OPTIC SHADER REGRESSION RESULTS
+------------------------------------
+- Python compileall passed. 87 tests passed (73 retained, 14 new).
+- Inspected all 12 supplied Unity 6 EOTech reference files.
+  26 optical material instances across the stock EXPS3, XPS3, HHS-1
+  and mesh/texture variants matched their actual stock role:
+  9 Custom/OpticGlass, 9 CW FX/Collimator, 4 CW FX/OpticSight,
+  4 CW FX/OpticLens. BackLens retains its exact existing identity.
+- Confirmed current stock G33 CW FX/OpticLens exposes _EnvTex,
+  _MainColor, _FresnelColor, _FresnelPower, _SwitchToSight; V33
+  rejected the actual shader by checking two legacy property names.
+- Actual legacy SUSAT material file used to create an in-memory
+  synthetic stale base shader ID fixture. New typed profile remapped
+  that single material and one preload pointer to Custom/OpticGlass.
+  Material integrity check verified all 6 materials, 9 texture
+  objects, and original material properties; a repeat produced no
+  edits. No supplied stock or mod files were modified or packaged.
+- C# runtime changes are source-checked, not compiled in this
+  environment (no Windows SPT client/interop or .NET SDK).
+- The actual affected legacy EXPS3/G33 combinations, MARS, and
+  Reticle Surrogate bundles were not supplied. Live verification is
+  necessary. Unsupported or ambiguous material references remain
+  flagged rather than guessed.
+
+V33 — REGRESSION RESULTS
+-----------------------
+- Python 3.12.16: compileall succeeded.
+- 73 unittest cases passed (59 retained + 14 new). Tests cover
+  verified named metadata subclasses, abstract intermediates, namespace
+  and assembly mismatches, ambiguous types, legacy exact-name metadata,
+  selected-type extraction, exact encoder fingerprint, synthetic FSB
+  conversion and no-write repeat, mixed clip preservation, and exclusive
+  bundle review categories including late texture-dependency warnings.
+- All runtime-client C# sources are byte-identical to V32. No changes
+  to shader, ADS, texture integrity, animation or optic repair algorithms.
+- V33 was based on the verified ZIP from the GitHub repository.
+- Denmarino.MP5K.Server.dll and the actual Windows game/mod assets
+  were not supplied for this run. Local SPT DLL API verification and
+  in-game results remain to be tested on the user's installation.
+
 V32 SPT 5.0.1 TARGET VERSION REGRESSION
 -------------------------------------
 - User V31 report: resolved correct server shortcut and found all four

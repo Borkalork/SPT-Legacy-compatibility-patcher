@@ -9,10 +9,11 @@ from server_bundle import candidate_paths
 import quest_migration as qm
 import ads_template
 import category_migration
+from review_flags import review_counts
 from quest_repair import run_quest_only
-VERSION='0.32.0'
-# V21 changes only item JSON; preserve compatible V20 asset scan cache.
-ASSET_CACHE_VERSION='0.31.0'
+VERSION='0.34.0'
+# Invalidate old asset scan cache because V34 adds optic shader evidence and repairs.
+ASSET_CACHE_VERSION='0.34.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
 from conflicts import run_conflicts
 from dependency_scan import graph_scan
@@ -52,6 +53,13 @@ def write_atomic(path,b):
   if temp.exists():temp.unlink()
 def report_text(r):
  s=['SPT 5.0 LOCAL PATCHER '+VERSION,'Mode: '+r['mode'],'Input: '+r['input'],'Output: '+str(r.get('output')),'Status: '+r.get('status','INCOMPLETE'),'','Summary: '+json.dumps(r['counts'],ensure_ascii=False),'', 'IMPORTANT: Static validation only. This tool does not run Tarkov, guarantee TCF recognition, or rebuild unsupported shaders/client DLLs. Review warnings before installation.','']
+ if r['counts'].get('review_entries'):
+  counts=r['counts']
+  s.extend([f"Bundles with review flags: {counts['review_entries']}",
+    f"  Integrity guard blocked edits: {counts.get('review_blocked_bundles',0)}",
+    f"  Only preserved non-stock icon camera: {counts.get('review_preserved_icon_bundles',0)}",
+    f"  Other static review flags: {counts.get('review_other_bundles',0)}",
+    "These categories are mutually exclusive; none establishes a live game defect.",""])
  for a in r.get('dlls',[]):
   s.extend(['DLL '+a['file']+' — '+a['status'],*('  '+n for n in a['notes']),''])
  for n in r.get('global_notes',[]):s.append(n)
@@ -168,7 +176,7 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   r['global_notes'].extend(target_notes)
   r['target_assemblies']=sorted(targets)
   log('Target assemblies found: '+', '.join(sorted(targets)))
-  if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V32 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
+  if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V34 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
   if not targets:warn('Target dependency assemblies could not be verified; server DLL changes will be skipped.')
   dllchanges={}
   for d in sorted(root.glob('*.dll')):
@@ -194,7 +202,7 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   jobs=[(e['key'],str(files[e['key']]),list(e['dependencyKeys']),old_cache.get(e['key'])) for e in entries if (only is None or e['key'] in only) and files[e['key']].exists()]
   config={"shader":shader_engine,"audio":do_audio,"animation":do_animation and only!=set(),"target":anim_target,"legacy":anim_legacy,"stock":anim_stock,"overlay":str(overlay),"apply":apply,"graph":graph,"icon_stock":icon_stock,"preview_schemas":preview_schemas,"effect_refs":effect_refs,"effect_objects":effect_objects,"optic_refs":optic_refs,"icons":only!=set()}
   worker_count=choose_workers(jobs) if workers is None else max(1,min(4,workers))
-  r['counts'].update(cache_hits=0,workers=worker_count,texture_refs_checked=0,material_guard_rejections=0)
+  r['counts'].update(cache_hits=0,workers=worker_count,texture_refs_checked=0,material_guard_rejections=0,audio_preserved=0,optic_shader_schema_repairs=0)
   bykey={e['key']:e for e in entries}
   for index,(entry,staged,rec,hit) in enumerate(iter_jobs(jobs,config,log,workers=worker_count),1):
    ic=entry.get('icon_repairs',0);k=entry['key'];ns=entry['shader_count'];na=entry['audio_count'];ar=entry['animation_remaps'];an=entry['animation_normalized'];au=entry['animation_unresolved'];status=entry['status'];notes=entry['notes']
@@ -206,10 +214,12 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
    if base_keys is not None and unknown:
     # Do not commit a bundle that introduced an undeclared/unavailable dependency.
     if staged:Path(staged).unlink();staged=None
-    entry.update(status='skipped safely',material_guard_rejected=True,add_shader=False,add_dependencies=[],shader_count=0,audio_count=0,animation_remaps=0,animation_normalized=0,ads_controllers=0,icon_repairs=0,effect_count=0,optic_count=0,preview_targets=[],material_evidence=[])
+    entry.update(status='skipped safely',material_guard_rejected=True,add_shader=False,add_dependencies=[],shader_count=0,optic_shader_schema_repairs=0,audio_count=0,animation_remaps=0,animation_normalized=0,ads_controllers=0,icon_repairs=0,effect_count=0,optic_count=0,preview_targets=[],material_evidence=[])
     status=entry['status'];ns=na=ar=an=ic=0;notes.append('REVIEW BUNDLE INTEGRITY REJECTED: dependency absent from local game/mod manifest: '+', '.join(sorted(unknown)))
     new_cache.pop(k,None)
    r['counts']['texture_refs_checked']+=entry.get('texture_refs_checked',0)
+   r['counts']['optic_shader_schema_repairs']+=entry.get('optic_shader_schema_repairs',0)
+   r['counts']['audio_preserved']+=entry.get('audio_preserved',0)
    r['counts']['material_guard_rejections']+=int(entry.get('material_guard_rejected',False))
    if entry.get('add_shader') and 'shaders' not in bykey[k]['dependencyKeys']:
     bykey[k]['dependencyKeys'].append('shaders');manifest_changed=True
@@ -233,6 +243,7 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
    manifest_changed=True
    for consumer,owner in recovered:log(f"Verified missing texture dependency: {consumer} -> {owner}")
   r["counts"]["texture_dependencies_added"]=len(recovered)
+  r["counts"].update(review_counts(r["bundles"]))
   # V17 live trace proves WithAnimatorAiming=False alone does not resolve the native EVOLYS gate.
   # Audit the candidate templates without extending an unverified workaround to more weapons.
   ads_changes,ads_notes,ads_count=[],[],0

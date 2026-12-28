@@ -126,11 +126,43 @@ def api_check(src,ref,targets,common):
  missingmembers=[f'{t}.{m[0]}' for t,ms in sm.items() for m in ms if m not in dm.get(t,set())]
  if missingtypes or missingmembers:raise ValueError(f'{name}: {evidence}; {len(missingtypes)} missing/unverified types and {len(missingmembers)} missing/unverified members: '+', '.join(missingtypes+sorted(missingmembers)))
  return f'{name}: checked {len(st)} type and {sum(map(len,sm.values()))} member references ({evidence})'
-def metadata_strings(pe):
- # Map fields to the ldstr operands assigned by ModMetadata's constructor or getter.
+def metadata_type(pe,targets):
+ # Old WTT assemblies declare a literal ModMetadata type. Other mods
+ # (including mods with a uniquely named metadata record) can derive from
+ # SPT's metadata base. Match its fully qualified identity in the *actual*
+ # installed assembly, not merely a name or a property found in a random DLL.
+ typedefs=rows(pe,'TypeDef')
+ bases={'ModMetadata','AbstractModMetadata'}
+ verified=set()
+ for name,dst in targets.items():
+  if name.startswith('SPTarkov.'):
+   verified.update((name,fullname(t,dst)) for t in rows(dst,'TypeDef') if str(t.TypeName) in bases)
+ def derives(t):
+  seen=set()
+  while id(t) not in seen:
+   seen.add(id(t))
+   parent=getattr(getattr(t,'Extends',None),'row',None)
+   if isinstance(parent,dnfile.mdtable.TypeRefRow):
+    return (scope(parent),fullname(parent)) in verified
+   if not isinstance(parent,dnfile.mdtable.TypeDefRow):return False
+   t=parent
+  return False
+ derived=[t for t in typedefs if derives(t) and not getattr(getattr(t,'Flags',None),'tdAbstract',False)]
+ if len(derived)==1:return derived[0]
+ if len(derived)>1:raise ValueError('multiple concrete SPT metadata types; cannot select safely: '+', '.join(fullname(t,pe) for t in derived[:10]))
+ legacy=[t for t in typedefs if str(t.TypeName)=='ModMetadata']
+ if len(legacy)==1:return legacy[0]
+ candidates=[fullname(t,pe) for t in typedefs if 'metadata' in str(t.TypeName).lower()]
+ msg='; candidate types: '+', '.join(candidates[:15]) if candidates else ''
+ raise ValueError('no unique supported ModMetadata type or verified SPT metadata subclass'+msg)
+
+def metadata_strings(pe,selected=None):
+ # Map fields to the ldstr operands assigned by the selected metadata type's constructor or getter.
  res=collections.defaultdict(list)
  for t in rows(pe,'TypeDef'):
-  if str(t.TypeName)!='ModMetadata':continue
+  if selected is not None:
+   if t is not selected:continue
+  elif str(t.TypeName)!='ModMetadata':continue
   for method in t.MethodList:
    m=method.row;name=str(m.Name)
    if not m.Rva or not (name=='.ctor' or name.startswith('get_')):continue
@@ -175,8 +207,8 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  if pe.net.struct.Flags!=1:raise ValueError('not a simple unsigned IL-only assembly')
  refs=[r for r in rows(pe,'AssemblyRef') if str(r.Name) in TARGETS]
  if not any(str(r.Name).startswith('SPTarkov.') for r in refs):raise ValueError('not an identifiable SPT server mod')
- if not any(str(t.TypeName)=='ModMetadata' for t in rows(pe,'TypeDef')):raise ValueError('no supported ModMetadata type')
- out=bytearray(data);notes=[];common=targets.get('WTT-ServerCommonLib');failures=[];resolved={}
+ selected=metadata_type(pe,targets)
+ out=bytearray(data);notes=['Selected metadata type: '+fullname(selected,pe)];common=targets.get('WTT-ServerCommonLib');failures=[];resolved={}
  for r in refs:
   name=str(r.Name);old=version(r)
   try:
@@ -193,7 +225,7 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
    out[off:off+8]=struct.pack('<4H',*new);notes.append(f'{name}: {old} → {new}')
   except Exception as e:failures.append(str(e))
  if failures:raise ValueError(' | '.join(failures))
- strings=metadata_strings(pe)
+ strings=metadata_strings(pe,selected)
  if expected_guid:
   guid=strings.get('ModGuid',[])
   if len(guid)!=1 or guid[0][1]!=expected_guid:raise ValueError('unexpected mod GUID; refusing specialized repair')
@@ -234,7 +266,9 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  if len(out)!=len(data) or len(rows(new,'MethodDef'))!=len(rows(pe,'MethodDef')):raise ValueError('DLL structural verification failed')
  for r in rows(new,'AssemblyRef'):
   if str(r.Name) in TARGETS and version(r)!=resolved[str(r.Name)]:raise ValueError('reference verification failed')
- newstr=metadata_strings(new)
+ new_selected=metadata_type(new,targets)
+ if fullname(new_selected,new)!=fullname(selected,pe):raise ValueError('metadata type verification failed')
+ newstr=metadata_strings(new,new_selected)
  if newstr.get('SptVersion')!=[(spt[0][0],expected_spt)]:raise ValueError('SPT version verification failed')
  if expected_guid or not local_identity:
   if newstr.get('ModGuid')!=strings.get('ModGuid'):raise ValueError('mod GUID verification failed')

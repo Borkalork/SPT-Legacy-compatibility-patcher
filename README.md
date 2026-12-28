@@ -2,21 +2,27 @@
 
 I built this free, open-source patcher to bring older WTT-style mods back to life on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
 
-## V34 in development — full optic compatibility
+## V34 — expanded optic compatibility
 
-I'm working on V34 with one goal: full compatibility with every legacy optic on SPT 5.0.0 and 5.0.1. That includes red dots, holographic sights, magnifiers, combined sight and magnifier setups, and variable-power scopes.
+I'm releasing V34 as the next step toward full compatibility with every legacy optic on SPT 5.0.0 and 5.0.1. That includes red dots, holographic sights, magnifiers, combined sight and magnifier setups, and variable-power scopes.
 
 I'm using working stock optics, including the EOTech G33, EXPS3 and XPS3, as references to fix broken glass, pink textures, missing reticles, incorrect shaders, and magnifier materials across older mods. The goal is to make the original optics work properly without replacing their models or textures.
 
-V34 has passed 87 automated tests, but it still needs in-game validation. I'm aiming for complete optic compatibility rather than a handful of individual fixes. V34 is still in development and is not the current public release.
+V34 passed all 87 automated tests. My SPT 5.0.1 batch installed optic shader repairs for True North and WTT Armory, and compiled and installed the runtime compatibility plugin. I've started in-game testing, but full optic compatibility is still the goal, not a guarantee.
 
 ## Download
 
-**Current build: V32 — V31 with SPT 5.0.1 compatibility.**
+**Current build: V34 — expanded optic shader compatibility for SPT 5.0.0 and 5.0.1.**
 
-[Download V32 — SPT 5.0.0 / 5.0.1 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V32.zip)
+[Download V34 — SPT 5.0.0 / 5.0.1 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V34.zip)
 
-V32 corrects the server assembly version check that prevented V31 from patching SPT 5.0.1. It detects the installed SPT 5.0.x assembly versions and checks referenced APIs before updating legacy server mods.
+[Previous build: V32](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V32.zip)
+
+V34 includes V32's SPT 5.0.1 server compatibility fix and V33's repeat-safe audio conversion, metadata discovery and clearer review reports. V34 adds verified EOTech-style glass, reticle and magnifier shader compatibility while preserving the original materials and textures wherever supported.
+
+### Known issue: Holosun thermal reflex (Holosun Test)
+
+In my in-game test, the Holosun thermal reflex still displays a bright magenta rectangular lens/display surface in its inspection preview. Its original material or shader reference needs further investigation; a truly missing texture has not yet been established. The thermal reflex is not fully fixed in V34. I'm continuing to work on this and other specialized optics.
 
 [Changelog](CHANGELOG.md) · [Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new/choose) · [Known issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
 
@@ -74,14 +80,14 @@ The following packs were scanned by V34. No additional supported changes were ne
 
 WTT ServerCommonLib is a required dependency for the applicable mods, not a mod the patcher rewrites. Denmarino.MP5K is **not supported yet**: its server metadata compatibility could not be established, so the patcher refused to install changes. Other unsupported layouts are safely skipped rather than being force-patched.
 
-### Latest V34 development batch (SPT 5.0.1)
+### Latest V34 batch (SPT 5.0.1)
 
 - Verified all 5 target server assemblies.
 - Checked 2,511 item IDs: no duplicate IDs or conflicting bundle keys found in recognized definitions.
 - Preserved 983 previously converted audio clips across the reported packs.
 - Installed optic shader/reference updates in True North and WTT Armory.
 - Compiled and installed the independent runtime compatibility plugin, with 173 verified legacy Hands controllers, 174 verified model pairs, 189 custom preview item IDs, and 2,001 verified shader identities detected.
-- No live gameplay validation was performed for this V34 batch. Review flags identify areas to investigate, not confirmed in-game defects.
+- The batch itself performed static validation. My subsequent in-game check revealed the Holosun thermal reflex's remaining magenta surface. Review flags identify areas to investigate, not confirmed in-game defects.
 
 ## Expanding compatibility to more legacy mods
 
@@ -138,7 +144,7 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 
 ## Source and development
 
-The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The source and ZIP are the V32 build, which retains V31's repairs and adds the detected SPT 5.0.1 server version fix. The installer compiles the independent client plugin against the local SPT installation.
+The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The source and ZIP are the V34 build, which retains V32's SPT 5.0.1 compatibility, V33's repeat-safe audio and report improvements, and V34's optic shader repairs. The installer compiles the independent client plugin against the local SPT installation.
 
 Read [the detailed launcher instructions](patcher/README.txt), [validation results](patcher/TEST-RESULTS.txt), and [contribution guide](CONTRIBUTING.md).
 
@@ -150,7 +156,7 @@ python -m compileall -q .
 python -m unittest discover -s tests -v
 ```
 
-All 59 automated tests passed during V32 packaging. My subsequent SPT 5.0.1 batch test confirmed successful installation of the supported mods and compilation of the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in my own installation.
+All 87 automated tests passed during V34 packaging. My subsequent SPT 5.0.1 batch test confirmed all five target assemblies, installed supported repairs for True North and WTT Armory, and compiled and installed the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in my own installation.
 
 ## Why I'm hosting this on GitHub instead of the Forge
 

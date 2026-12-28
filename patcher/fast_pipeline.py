@@ -167,7 +167,7 @@ def bundle_job(job,config=None):
   entry=cached.get("entry")
   if isinstance(entry,dict) and entry.get("key")==key and entry.get("status") in ("unchanged","skipped") and not any(entry.get(n,0) for n in ("shader_count","audio_count","animation_remaps","animation_normalized","ads_controllers","icon_repairs","effect_count","optic_count")) and not entry.get("add_shader") and not entry.get("add_dependencies"):
    return dict(entry),None,cached,True
- preview_targets=[];material_evidence=[];notes=[];texture_owners=[];texture_external_refs=[];texture_refs_checked=0;guard_rejected=False;ns=na=ar=an=au=ic=ik=fx=op=ads=0;has_controller=False;ads_dormant=False;status="unchanged";add=False;extra_deps=set()
+ preview_targets=[];material_evidence=[];notes=[];texture_owners=[];texture_external_refs=[];texture_refs_checked=0;audio_preserved=0;guard_rejected=False;ns=na=ar=an=au=ic=ik=fx=op=ads=0;has_controller=False;ads_dormant=False;status="unchanged";add=False;extra_deps=set()
  result=blob;safe_cache=True;graph=cfg.get("graph",{}).get(key,{})
  try:
   z=Bundle(blob)
@@ -201,11 +201,12 @@ def bundle_job(job,config=None):
      owned,refs=texture_index(a,name);texture_owners.extend(owned);texture_external_refs.extend(refs)
     except Exception as e:notes.append("REVIEW material evidence: "+str(e));safe_cache=False
     if cfg["audio"]:
-     ae={}
+     ae={};preserved_pcm=set()
      try:
       count,rs=audio_patch(a,resources,ae,notes,scan=not cfg["apply"],
        bank_pairs=graph.get("pairs",{}).get(name,()),delegated=graph.get("delegated",{}).get(name,()),
-       external_scripts=graph.get("scripts",{}),blocked_bodies=graph.get("blocked",{}).get(name,()))
+       external_scripts=graph.get("scripts",{}),blocked_bodies=graph.get("blocked",{}).get(name,()),preserved_pcm=preserved_pcm)
+      audio_preserved+=len(preserved_pcm)
       if any(pid in edits for pid in ae):raise ValueError("conflicting asset object edits")
       if any(rn in allchanges for rn in rs):raise ValueError("multiple serialized files modify same resource")
       edits.update(ae);na+=count;allchanges.update(rs)
@@ -296,7 +297,7 @@ def bundle_job(job,config=None):
    result=blob;ns=na=ar=an=ic=fx=op=ads=0;add=False;extra_deps.clear()
    # Evidence gathered from rejected edits must not authorize runtime shaders.
    material_evidence=[];preview_targets=[];ads_dormant=False
- entry=dict(texture_owners=texture_owners,texture_external_refs=texture_external_refs,texture_refs_checked=texture_refs_checked,material_guard_rejected=guard_rejected,key=key,status=status,ads_controllers=ads,ads_dormant=ads_dormant and len(preview_targets)==1 and bool(preview_targets[0].get("has_aim_marker")),preview_targets=preview_targets,material_evidence=material_evidence,shader_count=ns,audio_count=na,effect_count=fx,optic_count=op,animation_remaps=ar,animation_normalized=an,animation_unresolved=au,icon_repairs=ic,icons_checked=ik,notes=notes,add_shader=add,add_dependencies=sorted(extra_deps))
+ entry=dict(texture_owners=texture_owners,texture_external_refs=texture_external_refs,texture_refs_checked=texture_refs_checked,material_guard_rejected=guard_rejected,key=key,status=status,ads_controllers=ads,ads_dormant=ads_dormant and len(preview_targets)==1 and bool(preview_targets[0].get("has_aim_marker")),preview_targets=preview_targets,material_evidence=material_evidence,shader_count=ns,optic_shader_schema_repairs=min(ns,sum(n.startswith("OPTIC SCHEMA VERIFIED ") for n in notes)),audio_count=na,audio_preserved=audio_preserved,effect_count=fx,optic_count=op,animation_remaps=ar,animation_normalized=an,animation_unresolved=au,icon_repairs=ic,icons_checked=ik,notes=notes,add_shader=add,add_dependencies=sorted(extra_deps))
  staged=None
  if cfg["apply"] and result!=blob:
   staged=Path(cfg["overlay"])/key;atomic(staged,result)

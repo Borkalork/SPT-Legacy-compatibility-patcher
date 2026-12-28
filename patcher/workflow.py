@@ -42,12 +42,16 @@ def progress_summary(r):
     c=r.get("counts",{})
     if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files • {c.get('conflicting_bundle_keys',0):,} conflicting bundle keys"
     parts=[]
-    for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),("item_categories_unresolved","unresolved weapon categories"),
+    for key,label in (("shader_refs","shader references"),("optic_shader_schema_repairs","optic schema shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips converted"),("audio_preserved","previously converted audio clips preserved"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),("item_categories_unresolved","unresolved weapon categories"),
                       ("remapped","animation references"),("animation_normalized","rotations"),("normalized","rotations"),
                       ("quest_fields_to_add","quest fields"),("fields_to_add","quest fields"),("dlls_changed","server DLLs"),
-                      ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animations"),("unresolved","unresolved animations"),
-                      ("icons_checked","icon cameras checked"),("icon_repairs","preview repairs"),("material_guard_rejections","bundles kept original by integrity guard"),("texture_refs_checked","texture references checked"),("texture_dependencies_added","missing texture dependencies restored"),("review_entries","bundles needing review"),("cache_hits","cached bundles")):
-        if c.get(key): parts.append(f"{c[key]:,} {label if c[key]!=1 else label.removesuffix('s')}")
+                      ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animation references"),("unresolved","unresolved animation references"),
+                      ("icons_checked","icon cameras checked"),("icon_repairs","preview repairs"),("material_guard_rejections","bundles kept original by integrity guard"),("texture_refs_checked","texture references checked"),("texture_dependencies_added","missing texture dependencies restored"),("review_entries","bundles with review flags"),("cache_hits","cached bundles")):
+        if c.get(key):
+            singular={"audio_clips":"sound clip converted","audio_preserved":"previously converted audio clip preserved","review_entries":"bundle with review flags","icons_checked":"icon camera checked","texture_refs_checked":"texture reference checked","texture_dependencies_added":"missing texture dependency restored","material_guard_rejections":"bundle kept original by integrity guard"}
+            parts.append(f"{c[key]:,} {label if c[key]!=1 else singular.get(key,label.removesuffix('s'))}")
+    if c.get("review_entries") and any(k in c for k in ("review_blocked_bundles","review_preserved_icon_bundles","review_other_bundles")):
+        parts.append(f"review breakdown: {c.get('review_blocked_bundles',0)} integrity-blocked, {c.get('review_preserved_icon_bundles',0)} icon-view-only, {c.get('review_other_bundles',0)} other")
     return " • ".join(parts) if parts else "No supported changes reported"
 
 def run_batch(installation, sources, out, mode, apply, options, emit, stop=None, *, auto_install=False, skipped=()):
@@ -70,8 +74,8 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V32 — batch summary",
-               "Static validation only. Review unresolved references and test in game.",""]
+        lines=["SPT 5.0 WTT Patcher V34 — batch summary",
+               "Static validation only. Review flags are not confirmed in-game defects. Test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
         emit("result",row)

@@ -2,7 +2,24 @@
 
 Changes are listed by released patcher build. Confirmed play-test results are separated from static validation.
 
-## V32 — SPT 5.0.1 compatibility (current build)
+## V34 — expanded optic shader compatibility (current build)
+
+- Adds schema-based recovery for verified legacy optical glass, holographic reticles, magnified reticles and lens materials, using locally installed stock EOTech EXPS3, XPS3 and HHS-1/G33 references.
+- Corrects validation of current G33 lens shader properties and preserves valid shaders, original textures, reticle assets, models and unrelated materials.
+- Refreshes targeted icon hashes and the static asset cache once so affected optics can be checked again.
+- Includes V33's repeat-safe audio preservation, improved server metadata discovery and more precise review reporting, along with all active earlier repairs.
+- All 87 automated tests passed; 26 stock optic material instances matched verified material profiles.
+- My SPT 5.0.1 batch verified 5/5 target assemblies, installed shader repairs in WTT True North and WTT Armory, preserved 983 previously converted audio clips, and compiled and installed the runtime compatibility plugin.
+- **Known issue:** the Holosun thermal reflex (`Holosun Test`) still displays a magenta rectangular lens/display surface in the in-game inspection preview. The exact material or shader cause has not yet been established. Full optic compatibility remains a work in progress.
+
+## V33 — repeat-safe audio and metadata discovery (included in V34)
+
+- Preserves previously converted audio clips to avoid repeated changes to the original firing sound.
+- Recognizes uniquely verified SPT metadata subclasses while retaining strict API and version validation.
+- Separates integrity-blocked, icon-view-only and other review flags in batch reports. A review flag is not a confirmed gameplay defect.
+- 73 automated tests passed. Denmarino.MP5K remains unsupported pending a verified metadata/API repair.
+
+## V32 — SPT 5.0.1 compatibility
 
 - Includes V31's server discovery fixes and all active earlier repairs.
 - Accepts verified SPT 5.0.x server assemblies, including 5.0.1.0, and CommonLib 4.0.x rather than requiring the exact 5.0.0.0 build.

@@ -11,29 +11,35 @@ LENS_SIGNATURE=("_FresAdd","_FresPow","_NormalHideness","_Shininess","_SpecPower
 def stock_candidate(a,o,ref,engine,edited=None,local_names=None):
     from binary import sstr
     from ads_port import parse
+    from optic_materials import schema_for,LENS,GLASS,NATIVE_LENS_ID,LEGACY_LENS_ID
     fid,pid=ref
-    # A known current or migrated pointer, confirmed against this installation's
-    # stock shader catalog. No inference from a material's display name.
+    # Exact installed shader identity takes priority over a schema fallback.
+    exact=''
     if engine:
         if fid==0 and local_names:
             name=local_names.get(pid)
-            if name and len(engine.by_name.get(name,[]))==1:return name
-        if edited is not None:
+            if name and len(engine.by_name.get(name,[]))==1:exact=name
+            elif pid==NATIVE_LENS_ID and name==LENS:exact=LENS
+        if not exact and edited is not None:
             if edited[0] == (a.externals.index(engine.path)+1 if engine.path in a.externals else len(a.externals)+1):
-                name=engine.ids.get(edited[1])
-                if name:return name
-        if fid>0 and fid<=len(a.externals) and a.externals[fid-1]==engine.path:
+                exact=engine.ids.get(edited[1]) or ''
+        if not exact and fid>0 and fid<=len(a.externals) and a.externals[fid-1]==engine.path:
             from shaders import KNOWN
-            name=engine.ids.get(pid) or engine.ids.get(KNOWN.get(pid))
-            if name:return name
-        if fid>0 and fid<=len(a.externals):
+            exact=engine.ids.get(pid) or engine.ids.get(KNOWN.get(pid)) or ''
+        if not exact and fid>0 and fid<=len(a.externals):
             name=engine.custom.get(a.externals[fid-1],{}).get(pid)
-            if name and len(engine.by_name.get(name,[]))==1:return name
+            if name and len(engine.by_name.get(name,[]))==1:exact=name
+            elif pid==NATIVE_LENS_ID and name==LENS:exact=LENS
+    if exact and exact!=LENS:return exact
+    # Unity 6 HHS-1/G33 lens has _EnvTex, _MainColor and _FresnelPower;
+    # the legacy schema instead matches the stock EXPS3 Custom/OpticGlass.
+    # Never select the modern shader for an old schema with only old fields.
+    role=schema_for(a,o,engine,native_identity=(exact==LENS or pid==NATIVE_LENS_ID))
+    if role:
+        if exact==LENS and role not in (LENS,GLASS):return ''
+        if pid==LEGACY_LENS_ID and role!=GLASS:return ''
+        return role
     raw=a.body(o)
-    if pid in LENS_IDS and all(sstr(k) in raw for k in LENS_SIGNATURE):
-        # Exact shader identity and saved lens layout confirmed on supplied
-        # legacy SUSAT and local stock ELCAN. Runtime requires supported shader.
-        return "CW FX/OpticLens"
     if pid in BACK_IDS and all(sstr(k) in raw for k in ("_Color","_Offset")):
         return "CW FX/BackLens"
     if pid in SIGHT_IDS and all(sstr(k) in raw for k in ("_MarkTex","_MarkLightness","_MaskTex","_Shifts","_Scales")):

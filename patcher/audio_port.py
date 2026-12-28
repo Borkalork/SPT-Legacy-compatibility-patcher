@@ -211,7 +211,7 @@ def own_pcm(c,raw,x):
  if c['sr'] not in rates:return False
  desc=(len(x)<<34)|(rates[c['sr']]<<1)|((x.shape[1]-1)<<5)
  return raw==bytes(head)+struct.pack('<Q',desc)+bytes(28)+payload
-def patch(a,resources,edits,notes,scan=False,bank_pairs=(),delegated=(),external_scripts=None,blocked_bodies=()):
+def patch(a,resources,edits,notes,scan=False,bank_pairs=(),delegated=(),external_scripts=None,blocked_bodies=(),preserved_pcm=None):
  if not a.tree or not (bank_pairs or external_scripts or any(o.cls==115 and a.name(o)=='WeaponSoundPlayer' for o in a.objects)):return 0,{}
  try:clips,banks,players=parse(a,external_scripts)
  except (ValueError,struct.error) as e:notes.append('REVIEW audio schema: '+str(e));return 0,{}
@@ -262,6 +262,7 @@ def patch(a,resources,edits,notes,scan=False,bank_pairs=(),delegated=(),external
     if c['bits']!=16 or c['ch'] not in (1,2):raise ValueError('unsupported body format')
     body=raw(c);pcm=fsb_decode(body,c)
     already.append(own_pcm(c,body,pcm))
+    if already[-1] and preserved_pcm is not None:preserved_pcm.add(cp)
     choices=options[cp];exact=[i for i in (choices or alltails) if clip_key(clips[i]['name'])==clip_key(c['name'])]
     tp=None
     if len(exact)==1:tp=exact[0]
@@ -278,20 +279,21 @@ def patch(a,resources,edits,notes,scan=False,bank_pairs=(),delegated=(),external
     else:t=None
     if t is None:fallback.append(c['name'])
     decoded.append((c,t,pcm,tail))
-   # A previous conversion is not proof of correct gameplay, but do not
-   # re-cut our own exact one-shot PCM unless new measured evidence proves
-   # repeated attacks. Ignore such clips when looking for legacy loops.
+   # The exact encoder fingerprint proves these are patcher-generated
+   # bytes, not unprocessed legacy source recordings. Never append another
+   # tail or re-cut them. A reverberating tail can mimic a second attack.
+   # Keep earlier outputs intact and flag suspicious prior conversions;
+   # a fresh original backup is needed for a different repair.
    remaining=[item for item,done in zip(decoded,already) if not done]
    preserved=[len(x)/c['sr'] for (c,t,x,y),done in zip(decoded,already) if done]
    prior_only=False
    if not remaining:
-    # Older patcher PCM can still contain an intact short two-shot attack.
-    # Re-audit it using the stronger multi-recording attack test, not a hash.
     try:choose_period(decoded,bank['name'],prior_only=True)
     except ValueError:
-     notes.append(f'{bank["name"]}: {len(already)} previously converted recordings re-audited; no consistent second attack');continue
-    remaining=decoded;preserved=[];prior_only=True
-    notes.append(f'{bank["name"]}: prior conversion still has repeated attacks; repairing original first transient again')
+     notes.append(f'{bank["name"]}: {len(already)} previously converted recordings verified and preserved')
+    else:
+     notes.append(f'REVIEW audio {bank["name"]}: earlier converted PCM may contain a second attack; preserved to avoid duplicate tail conversion; compare original backup in game')
+    continue
    if preserved:notes.append(f'{bank["name"]}: preserving {len(preserved)} independently verified previously converted clip(s)')
    try:period,cut_sec,reason=choose_period(remaining,bank['name'],prior_only=prior_only)
    except ValueError as e:
