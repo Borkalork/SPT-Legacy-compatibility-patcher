@@ -63,6 +63,24 @@ python -m unittest discover -s tests -v
 
 All 59 automated tests passed during V32 packaging. A subsequent SPT 5.0.1 maintainer batch report confirmed successful installation of the supported mods and compilation of the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in the maintainer's installation.
 
+## Community moderation and project independence
+
+This project is independently maintained and distributed through GitHub following a moderation dispute with the SPT Forge community.
+
+The maintainer was banned following a disagreement over whether permission from individual mod authors was required to develop and distribute a local compatibility patcher. A moderator subsequently stated that the ban was for not obtaining permission and refusing to listen. The maintainer disputes that justification and believes the decision reflects moderation bias toward established mod authors rather than a fair assessment of the patcher's actual design.
+
+The distinction is important:
+
+- This repository distributes an independent compatibility tool, not copies of original third-party mods.
+- Users must obtain and install their original mods separately from their respective creators.
+- Repairs are performed locally on the user's installation.
+- WTT CommonLib is an open-source dependency; its license and attribution requirements remain applicable.
+- The patcher does not prevent original authors from maintaining, updating, or distributing their own work.
+
+The maintainer believes compatibility projects should be evaluated on their actual code, distribution practices, applicable licenses, and technical merits, rather than the status or influence of their developers within a community. Open-source dependency licensing does not automatically grant rights to unrelated third-party assets, and this project does not claim otherwise.
+
+GitHub will remain the independent distribution and development platform for this project. Technical criticism, reproducible bug reports, licensing concerns, and constructive contributions are welcome. Personal attacks and harassment of Forge moderators or mod authors are not encouraged.
+
 ## License and attribution
 
 This project's source is covered by the repository's [MPL-2.0 license](LICENSE). WTT CommonLib and other dependencies retain their own licenses. This is an independent project, not an official SPT, TCF, or WTT release. Respect upstream mod authors' distribution terms. Obtain original files from their creators; this repository distributes only the patcher.
