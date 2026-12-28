@@ -2,9 +2,9 @@
 
 ## Report a compatibility bug
 
-Search existing issues first. Include your exact SPT build, patcher version, CommonLib version, affected mod and version, affected item, repeatable steps, expected and actual behavior, and whether the same behavior occurs with a stock game item.
+[Open a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=compatibility-bug.yml) or [browse existing issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues) first. For a new legacy mod, use the [legacy mod support request](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=legacy-mod-request.yml). Include your exact SPT build, patcher version, CommonLib version, affected mod and version, affected item, repeatable steps, expected and actual behavior, and whether the same behavior occurs with a stock game item.
 
-Include relevant, **redacted** patch report and client log excerpts only. Remove account data, credentials, local personal information, and unrelated log content. Do not attach complete player profiles, game binaries, extracted game assets, or other creators' mod packages. Obtain all original mods through authorized sources.
+Include relevant, **redacted** `REPORT.txt`, `BUILD.txt` and `LogOutput.log` excerpts only. Remove account data, credentials, local personal information, and unrelated log content. Do not attach complete player profiles, game binaries, extracted game assets, or other creators' mod packages. Obtain all original mods through authorized sources.
 
 ## Development
 
@@ -13,7 +13,7 @@ Include relevant, **redacted** patch report and client log excerpts only. Remove
 - Use installed stock references for migrations rather than guessed mappings or blanket native overrides.
 - Change only the affected fields or assets; skip ambiguous cases and report them.
 - Use synthetic fixtures for reproducible tests. Do not commit proprietary bundles, game assemblies, user data, or raw diagnostic logs.
-- Run `python -m compileall -q patcher` and `python -m unittest discover -s tests -v` before proposing changes.
+- From the repository root, run `cd patcher`, `python -m pip install -r requirements.txt`, `python -m compileall -q .` and `python -m unittest discover -s tests -v` before proposing changes.
 - Verify supported repairs in an actual SPT installation before labeling them as confirmed. A static pass alone is insufficient.
 
 ## Regression checklist for new releases

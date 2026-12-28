@@ -1,0 +1,41 @@
+name: Legacy mod support request
+description: Suggest an older mod that needs SPT 5.0 compatibility work
+title: "[Legacy mod] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        I'm interested in legacy mods that haven't been updated and may not receive an update soon. Support is not guaranteed. Link the original creator's authorized distribution page; do not upload mod bundles or game files.
+  - type: input
+    id: mod
+    attributes:
+      label: Original mod name and version
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Original authorized mod page
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: SPT version, patcher version and dependency versions
+      placeholder: "SPT 5.0.1, V43, CommonLib 4.0.x"
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: What currently fails?
+      description: Describe the specific features, items, symptoms and whether you tried V43.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant redacted log and report excerpts
+      render: text
+    validations:
+      required: false

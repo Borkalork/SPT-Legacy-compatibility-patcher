@@ -35,14 +35,35 @@ def unique_aim_marker(a,root_go):
             seen.add(t);t=parents.get(t)
     return matched==1
 
+def duplicate_full_model_name(a,root_go,model):
+    """Prove a same-name descendant of the referenced full model, read only."""
+    transforms={};go_to_t={}
+    for o in a.objects:
+        if o.cls!=4:continue
+        b=a.body(o)
+        if len(b)<68:continue
+        f,g=struct.unpack_from("<iq",b,0);pf,p=struct.unpack_from("<iq",b,len(b)-12)
+        if f or pf:continue
+        transforms[o.pid]=(g,p);go_to_t[g]=o.pid
+    root=go_to_t.get(root_go)
+    if root is None:return False
+    for t,(g,parent) in transforms.items():
+        if t==root or (go_name(a,g) or "").casefold()!=model.casefold():continue
+        visited=set()
+        while parent and parent not in visited and len(visited)<150:
+            if parent==root:return True
+            visited.add(parent);parent=transforms.get(parent,(None,0))[1]
+    return False
+
 def collect(a,external_scripts=None):
     out=[]
-    if not a.tree or a.version not in (21,22):return out
+    if not a.tree or a.version not in (21,22,23):return out
     roles=list(role_objects(a,external_scripts))
     previews={go for _,go,n in roles if n=='PreviewPivot'}
     for o,go,n in roles:
         if n!='WeaponPrefab' or go[0]:continue
-        names=[n for l,t,n,sz,m in a.trees[o.typeindex] if l==1 and not n.startswith('#')]
+        from optic_migrate import tree_for
+        names=[n for l,t,n,sz,m in tree_for(a,o) if l==1 and not n.startswith('#')]
         old=['PoolHistory','Colliders','_originallyEnabledComponents','RegisteredComponentsToClean','_weaponObject','_weaponObjectSimple']
         modern=old[:2]+['Renderers']+old[2:]
         if names[:len(modern)]==modern:nvec=4
@@ -68,7 +89,10 @@ def collect(a,external_scripts=None):
             # A missing PreviewPivot is still a verified legacy WeaponPrefab;
             # the game's bounds-based icon path may be used instead.
             t={'container':outer,'model':inner,'axis':list(axis) if axis else None,
-               'up':list(up) if up else None,'frame_evidence':evidence,'has_pivot':go in previews,'has_aim_marker':unique_aim_marker(a,pid)}
+               'up':list(up) if up else None,'frame_evidence':evidence,'has_pivot':go in previews,'has_aim_marker':unique_aim_marker(a,pid),
+               'duplicate_full_model_name':duplicate_full_model_name(a,pid,inner)}
+            simple=go_name(a,sp) if not sf and sp and sp!=pid else None
+            if simple and simple!=inner:t['simple_model']=simple
             if t not in out:out.append(t)
         except (ValueError,IndexError,KeyError):continue
     if len(out)==1:

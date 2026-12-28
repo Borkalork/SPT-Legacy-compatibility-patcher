@@ -108,7 +108,7 @@ namespace SptWttPreviewCompat
         }
         private static void HashPostfix(Item item,ref int __result)
         {
-            try{if(ContainsTarget(item))__result^=unchecked((int)0x6A34041D);}
+            try{if(ContainsTarget(item))__result^=unchecked((int)0x6A400A1D);}
             catch(Exception e){Once("hash","MATERIAL REVIEW hash: "+e.Message);}
         }
         private static bool ResourceTarget(EFT.ResourceKey key)
@@ -249,7 +249,7 @@ namespace SptWttPreviewCompat
                             "MATERIAL DEFECT "+root.name+" / "+r.name+" / slot "+i+" / "+mat.name+" | shader="+shaderName);
                         defects++;
                         if(Observed.Count<8192)Observed[mat.GetInstanceID()]=mat;
-                        Material replacement=Recover(mat,shaderName);
+                        Material replacement=Recover(mat,shaderName,root.name,r.name,targetRenderer||customAssembly);
                         if(replacement){mats[i]=replacement;changed=true;repairs++;}
                     }
                     if(changed)r.sharedMaterials=mats;
@@ -379,7 +379,56 @@ namespace SptWttPreviewCompat
             catch(Exception e){Once("exacterror:"+label,"MATERIAL REVIEW verified shader "+label+": "+e.Message);return null;}
             finally{if(copy)UnityEngine.Object.Destroy(copy);}
         }
-        private static Material Recover(Material original,string name)
+        private static bool ClearMagazine(string material,string root,string renderer,bool verifiedTarget)
+        {
+            if(!verifiedTarget)return false;
+            string mat=(material??"").ToLowerInvariant();
+            string combined=(mat+" "+root+" "+renderer).ToLowerInvariant();
+            // Only transparent magazine shells; never scope glass, reticles,
+            // thermal screens, particles, or generic translucent surfaces.
+            foreach(string token in new[]{"optic","scope","lens","reticle","collimator","thermal","hologra","magnifier","particle","smoke","tracer","decal","cutout","alphaclip"})
+                if(combined.Contains(token))return false;
+            bool clear=mat.Contains("transparent")||mat.Contains("translucent")||mat.Contains("clear");
+            bool magazine=combined.Contains("magazine")||combined.Contains(" mag ")||
+                combined.Contains(" mag_")||combined.Contains("_mag_")||combined.EndsWith(" mag");
+            return clear&&magazine;
+        }
+        private static Material RecoverClearMagazine(Material original,string label,int id,string root,string renderer,bool verifiedTarget)
+        {
+            if(!ClearMagazine(original.name,root,renderer,verifiedTarget))return null;
+            Material copy=null;
+            try
+            {
+                Shader shader=Shader.Find("Standard");
+                if(!shader||!shader.isSupported)return null;
+                Texture sourceAlbedo=TextureFor(original,Albedo);
+                copy=new Material(original);copy.shader=shader;
+                if(!HasAll(copy,"_Mode","_Color","_MainTex","_SrcBlend","_DstBlend","_ZWrite")||Broken(copy,out _))return null;
+                Texture a=sourceAlbedo?sourceAlbedo:TextureFor(copy,Albedo);
+                if(a)Map(copy,"_MainTex",a);
+                Texture normal=TextureFor(copy,Normals);Map(copy,"_BumpMap",normal);
+                if(normal)copy.EnableKeyword("_NORMALMAP");
+                Color color=copy.GetColor("_Color");
+                // Preserve usable original tint and opacity. If the incompatible
+                // shader hid its opacity, use a conservative generic translucent
+                // shell rather than an opaque/pink magazine. This is an
+                // approximation, not a reconstructed original shader.
+                bool approximate=!float.IsFinite(color.a)||color.a<=.02f||color.a>=.95f;
+                if(!float.IsFinite(color.r)||!float.IsFinite(color.g)||!float.IsFinite(color.b))color=new Color(.7f,.7f,.7f,.38f);
+                if(approximate)color.a=.38f;
+                copy.SetColor("_Color",color);
+                copy.SetFloat("_Mode",2f);copy.SetFloat("_SrcBlend",5f);copy.SetFloat("_DstBlend",10f);copy.SetFloat("_ZWrite",0f);
+                copy.DisableKeyword("_ALPHATEST_ON");copy.EnableKeyword("_ALPHABLEND_ON");copy.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                copy.SetOverrideTag("RenderType","Transparent");copy.renderQueue=3000;
+                copy.name=original.name+" [SPT clear magazine compatibility]";
+                Originals[id]=original;Copies[id]=copy;
+                Once("clear-mag:"+label,"MATERIAL REPAIRED V40 verified clear magazine "+label+" => Standard transparent | "+(approximate?"approximate opacity":"original opacity")+" | albedo="+(a?a.name:"original tint only"));
+                Material result=copy;copy=null;return result;
+            }
+            catch(Exception e){Once("clear-mag-error:"+label,"MATERIAL REVIEW V40 clear magazine "+label+": "+e.Message);return null;}
+            finally{if(copy)UnityEngine.Object.Destroy(copy);}
+        }
+        private static Material Recover(Material original,string name,string root,string renderer,bool verifiedTarget)
         {
             int id=original.GetInstanceID();
             if(Copies.TryGetValue(id,out var existing) && Originals.TryGetValue(id,out var prior) && prior==original && existing)return existing;
@@ -395,6 +444,8 @@ namespace SptWttPreviewCompat
             }
             Material exact=RecoverExact(original,label,id);
             if(exact)return exact;
+            Material clearMagazine=RecoverClearMagazine(original,label,id,root,renderer,verifiedTarget);
+            if(clearMagazine)return clearMagazine;
             // An error shader may hide its serialized properties. Check again
             // after switching a clone, never change the source shared material.
             if((VerifiedShaders.TryGetValue(SourceName(original.name),out string expected) && Protected(expected))||Protected(label)||!IsOpaque(original) || (label.IndexOf("masked",StringComparison.OrdinalIgnoreCase)>=0 && name.IndexOf("/Opaque/",StringComparison.OrdinalIgnoreCase)<0))

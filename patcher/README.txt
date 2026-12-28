@@ -1,14 +1,14 @@
-SPT 5.0 COMPATIBILITY PATCHER — V34
+SPT 5.0 COMPATIBILITY PATCHER — V43
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
 
 ONE LAUNCHER — ONE REPAIR BUTTON
 --------------------------------
-1. Extract this ZIP into a new folder outside your installed mods.
-2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
-   environment from earlier versions; first-time setup requires internet.
-   V34 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+1. Double-click SPT-Legacy-Patcher-V43.exe. The source ZIP is optional.
+2. The portable launcher reuses the private environment as available.
+   For the source ZIP, extract outside installed mods and run START-PATCHER.cmd.
+   First-time dependencies may require internet and the Microsoft .NET 10 SDK.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,281 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V43 — SIGNED RP46 VISUAL FRAME / ICON CAPTURE ISOLATION
+------------------------------------------------------
+V42 compiled successfully on the user's actual SPT client (0 errors).
+The Ultimax 100 gunsmith position was confirmed fixed. The RP46 was
+identified correctly in the V42 log, but its icon used an unsigned roll
+and its live geometry/rig direction did not agree. Its supplied bundle
+has a unique same-name elongated visible mesh with verified local +Z
+forward and +Y upright; V43 validates that exact physical leaf at runtime
+and uses both signed axes for disposable preview clones. No generic
+180-degree flip, no changes to Ultimax or weapon gameplay.
+
+V42 also modified the shared native render camera while fitting its two
+newly recognized icons. V43 saves/restores camera and root capture state
+at the next native setup, including setup for unrelated items. Only
+unchanged patcher-applied values are restored. This addresses a potential
+cause of subsequent off-center or blank trader/attachment icons; the
+screenshots do not prove the cause. All non-legacy weapon item hashes
+receive one stable new cache namespace to regenerate potentially
+contaminated images; existing files are not deleted, and all confirmed
+legacy weapon hashes (including Ultimax) are retained except RP46.
+The first trader visit may be slower while native icons regenerate.
+
+The existing static asset cache and all previous shader, material, ADS,
+audio and compatibility repair stages are unchanged. Test RP46 in the
+inventory, trader and gunsmith, then verify Ultimax and stock/attachment
+icons. New client compilation and actual game validation still required.
+
+V42 — DUPLICATE FULL-MODEL IDENTITY REPAIR
+------------------------------------------
+The V41 client compiled and the user confirmed high-quality trader
+previews and corrected orientations for other weapons. The supplied
+RP-46 and Ultimax assets revealed that each has two transforms with
+the same case-insensitive name: one complete rig and one nested mesh.
+The old lookup discarded both as ambiguous. V42 preserves the exact
+container/model verification and resolves a duplicated name only when
+exactly one match has a direct Weapon_root, a unique chamber marker
+below it, and real mesh components. Multiple full rigs remain ambiguous.
+The lookup also recognizes a verified inactive preview clone.
+
+The same structural rule applies to arbitrary legacy models. Only the
+two verified affected pairs and newly scanned collision identities
+receive a new custom icon cache salt. V41's other cached icons and
+all asset repair stages are retained. No original assets distributed;
+the user-provided attachments were examined but not changed.
+
+V42 requires new client compilation and live testing. Static inspection
+does not establish correct final gunsmith position or icon orientation.
+
+V41 — SIGNED NATIVE ICON REFERENCES / V40 REGRESSION
+---------------------------------------------------
+The user's V40 client build succeeded (zero errors). The runtime log
+showed 147 unavailable native icon geometry measurements and no successful
+ones. It also showed two unnecessary DP28 180-degree flips: the pan
+magazine was mistaken for a downward appendage. V41 removes that rule.
+
+Only the verified, uniquely identified custom preview model may produce
+an icon reference. The final native icon scene first tries enabled
+renderer geometry, then reads local mesh bounds of the exact pooled
+model branch, including inactive renderers without enabling them or
+changing layers. The signed front/top rig must agree with the projected
+mesh before a reference is recorded. Icon alpha occupancy is compared
+with both orientations of the same-model projection; an ambiguous,
+poor match or missing reference cannot authorize a 180-degree flip.
+An unsigned vertical icon can still receive the shortest roll, which
+does NOT verify which end is up. A later reference allows grid artwork
+to be reevaluated. New custom icon cache hash; stock icons untouched.
+
+No weapon-name exception list, no modification to original game assets,
+no original game files distributed. Actual local client compilation
+and final in-game verification are required. The previous runtime
+material and ADS repairs remain unchanged.
+
+V40 — REMAINING WEAPON PREVIEW AND CLEAR MAGAZINE REPAIRS
+--------------------------------------------------------
+V39's user runtime log showed unsigned silhouette corrections could leave
+some weapons inverted; the Ultimax displayed in the grid but never reached
+the final gunsmith geometry repair. V40 adds a signed receiver/body-ridge
+cue for inversion detection, preserving ambiguous silhouettes rather than
+forcing unverified 180-degree flips. Verified custom model identity can
+survive renamed preview wrappers; the preview retries until its model and
+camera are available. Native icon camera callbacks now capture eligible
+geometry and prefer LOD0 before final icon fallback. The fallback cannot
+recover texture detail absent from the original source.
+
+A damaged, positively identified clear magazine shell (including the
+reported CZ Scorpion magazine) can use a cloned Standard transparent
+material. Original texture and usable opacity are retained where available;
+otherwise the replacement opacity is approximate. Optics, particles,
+reticles and unrelated translucent materials are excluded. Original
+shared materials and game assets are not overwritten by this fallback.
+
+The existing asset-cache revision, backups, conflict checks, runtime ADS
+and shader migrations remain in place. V40 does not contain original
+Tarkov or other creators' assets. A successful static check is not live
+validation; test in inventory, trader, gunsmith and ADS.
+
+V39 — SINGLE WINDOWS EXECUTABLE AND CLIENT BUILD FIX
+-----------------------------------------------------
+Double-click SPT-Legacy-Patcher-V39.exe. It extracts a private Windows
+64-bit CPython 3.12 runtime, Tcl/Tk and Python dependencies into your
+LocalAppData SPT-WTT-Patcher portable folder and starts the existing UI.
+No separate Python installation, command script, or manual extraction is
+required. Existing mods, reports, backups and preferences stay in place.
+The executable is unsigned; test privately before public distribution.
+The .NET 10 SDK still compiles the runtime plugin against your local SPT.
+For UnityPy's upstream FMOD dependency, a matching previously installed
+DLL is reused or the launcher asks to retrieve the pinned toolkit wheel
+from PyPI. The proprietary DLL is not redistributed in the executable.
+The new Client build log button opens the previous completed batch's
+RUNTIME-PREVIEW/BUILD.txt directly, when the log exists.
+Fix V38 compilation error CS0136: rename the conflicting inner loop
+variable. All V38 preview geometry logic and prior repairs are preserved.
+V39 is a compile/packaging revision, not a new visual compatibility claim.
+The source archive also includes START-PATCHER.cmd as a fallback.
+
+V38 — BLANKET WEAPON PREVIEW ORIENTATION / STOCK AXES
+-----------------------------------------------------
+V37 could report correct rig-marker directions while the actual rendered
+weapon was still vertical, offset or upside down. V38 checks the actual
+camera-projected geometry of the verified custom model, including fitted
+stock-like orientation and final render bounds. It does not use a list of
+the guns reported in screenshots.
+
+- Detects the stock Unity 6 full/simple models stored as separate roots
+  through the exact WeaponPrefab references. Six stock reference rifles
+  supplied for testing agree: model forward approximately +Z, top +Y.
+  The launcher reads the user's local stock reference, not a bundled asset.
+- Selects the verified active preview object based on camera visibility,
+  cross-checks rig and renderer axes, and always performs the geometric
+  fallback even if the marker stage said the pose was correct.
+- Normalizes clearly vertical elongated preview geometry even when muzzle
+  direction is ambiguous; distinguishes proven sign from unsigned roll.
+  Prefers an isolated model child where possible, leaving native rotator
+  parent axes intact. Original child transform is restored after use.
+- Checks final native icon scene before capture, refreshes custom icon
+  hashes, and uses a generic silhouette fallback for trader and inventory
+  icons. A 180-degree sprite rotation requires concordant visual cues.
+  No live grid item position, stock asset, or actual weapon rig is changed.
+- Forces available preview LOD0 locally and excludes other forced LOD
+  representations from geometry measurements. A native simple model with
+  no high-detail mesh cannot be made more detailed by upscaling an icon.
+- Preserves the V37 optic/audio/shader/quest repairs and all backups.
+
+Test this build in-game before publishing. Check weapon builds, trader
+and inventory icons, inspect/rotate, and in-raid ADS. Search LogOutput.log
+for V38 stock weapon reference frame, V38 mesh/rig mismatch, REPAIRED V38
+final-frame mesh and REVIEW V38. The previous native rotation may still
+need further runtime tuning when a preview exposes only a detached root,
+unrecognized geometry, or an ambiguous silhouette. No full compatibility
+claim is made until tested in-game.
+
+V37 — CONTENT-BASED OPTICS, STOCK PREVIEW AXES AND DETAIL
+---------------------------------------------------------
+The launcher now examines every declared Epic AIO bundle, independent of
+its directory or filename. It distinguishes legacy fixed/discrete scope
+graphs, hybrid magnifier/collimator graphs, standalone collimators and
+already-current optic graphs. Verified single- and multi-mode discrete
+schematics share one migration. Magnifier graphs take priority over
+ordinary scope repair to avoid confusing red-dot glass with magnifier
+glass. Standalone collimator migration checks the original mesh/material
+binding before removing obsolete script fields. Recognized independent
+shader remaps remain available even without a full component migration.
+The existing general WTT-style pipeline uses the same rules. Unknown
+variable zoom, special thermal/NV and ambiguous graphs are still REVIEW,
+not replaced with guessed stock cameras or reticles.
+
+Preview improvements:
+- Collect verified custom weapon model targets from Epic's manifest and
+  current Unity 6 bundles as well as legacy WTT-style bundles.
+- Measure the forward/top axes of installed stock AKM and HK416 weapon
+  containers, when their exact rig schema and consensus can be verified.
+  Match a verified disposable preview model child to the stock container
+  axes when all visible renderers belong to that child. Keep native
+  drag controls; restore the temporary child rotation when released.
+- Check both forward and upright directions on the final visible trader/
+  inspection/gunsmith frame, including horizontal but upside-down guns.
+  Use screen-space correction when a stock local frame cannot be proven.
+- Force highest available LOD on verified preview LOD groups only, and
+  restore automatic LOD afterwards. Retain native simple-model selection
+  if activating another model cannot be safely verified.
+- Rebuild custom icon cache keys and use alpha-aware filtered resampling
+  for rotated fallback sprites instead of nearest-neighbor reconstruction.
+
+No original model LOD, gameplay rig, item-slot orientation or global
+graphics setting is changed. For genuinely low-poly source models or
+native simple meshes without LOD groups, V37 cannot generate missing
+geometry. Native local-axis alignment depends on the stock frame and
+verified preview hierarchy. The runtime plugin must compile and be tested
+on the user's installed SPT 5.0.x client. See BepInEx/LogOutput.log for
+V37 PREVIEW LOD0, V37 NATIVE PREVIEW FRAME and REVIEW V37 entries.
+
+V36 — FIXED-POWER OPTICS / ACOG WHITE ADS
+----------------------------------------
+The latest supplied client log reports missing OpticSettings in
+OpticSight.Awake on legacy fixed-power scopes, including ACOG variants.
+V35's magnifier repair did not process Epic AIO's mods/scopes directory.
+
+V36 now checks declared Epic AIO scope bundles for the verified single-mode
+legacy component graph. It uses the installed current-game TA01 ACOG
+schema and native OpticLens shader (verified discrete ELCAN fallback),
+converts legacy camera/effect components to OpticSettings, reconnects the
+original optic to that component, and remaps verified legacy reticle and
+back-lens shaders. Original FOV, clip planes, reticle, effects, meshes,
+material properties and texture data are retained. The local stock CAB
+dependency and SPT manifest dependency are both recorded.
+
+All 16 unique supplied TA01, TA44 and TA31 variants passed structural
+validation and produced no further changes when reprocessed. V35's
+nine verified magnifier repairs remain supported. Unsupported optic
+graphs, thermal/special optics and missing stock references are left
+unchanged rather than guessed. The original TA01 variants share a mesh
+renderer with two material slots; these are flagged for in-game glass
+fade and body visibility review, not forcibly split or reordered.
+Some custom material references remain unverified. White ADS recovery
+has not been confirmed in a running game.
+
+Run Repair & install all, then test TA01 black/tan, TA44, TA31 and the
+previously repaired magnifiers in ADS. Report any remaining white view,
+body fade, reticle or optic mode issue with the live client log.
+No third-party mod or game files are distributed with V36.
+
+V35 — SHARED MAGNIFIER CAMERA / GLASS MIGRATION
+------------------------------------------------
+The supplied live client log identifies the actual Epic AIO combinations
+as legacy magnifiers. It repeatedly reports missing ScopeData,
+ScopeCameraData and ScopeEffectsData and OpticSight.Awake reporting
+"OpticSettings component is null" even when material recovery reports
+success. This is not just a texture problem.
+
+All nine supplied EXPS3, UH-1, ROMEO8T, Leupold LCO and T-1 combos
+have the same single magnified mode / single collimator mode graph.
+The four separate physical FrontLens/RearLens meshes in the two modes
+also share the same opaque material as the magnifier body.
+
+V35 reads your installed Unity 6 HHS-1 stock optic to validate the
+current OpticSettings, OpticSight, CollimatorSight and ScopePrefabCache
+schemas. It transfers original camera FOV/clip planes/effects,
+reticle and aim-transform references, and mode links. The verified
+two obsolete camera/effect components are removed from the live
+object and preload tables. Existing original reticle textures, model
+meshes, transform data and material saved properties are preserved.
+
+Only the four verified physical lens renderer slots are rebound to
+the glass material in your locally installed stock G33/HHS-1 bundle.
+The actual original opaque body material is retained on the body.
+Adds the precise stock HHS-1 and shader manifest dependencies when
+needed; no original stock or mod bundle bytes are distributed.
+Glass appearance may differ; this candidate needs a live test.
+The untouched original shader fallback and base remap code remains
+active, including the original audio and preview repair stages.
+
+The same one-button Repair & install all action now includes a narrow
+Epic AIO magnifier stage. It reads the existing bundles.json and only
+recognized bundles/mods/magnifiers entries, stages actual supported
+bundle changes with the matching manifest dependency, and retains
+verified original backups for Restore backup. The server-only check
+does not rewrite assets. Other Epic assets and its original client
+plugin are not rewritten by this profile. Other WTT-shaped mods can
+use the same graph repair if their local layout matches.
+
+94 automated tests passed. All nine supplied real legacy bundles
+passed structural migration, original material/texture/mesh/transform
+integrity checks, and repeat-run idempotence. Manifest and backup tests
+used a synthetic manifest because the actual Epic bundles.json was
+not supplied. Neither Windows/Unity gameplay nor the newly installed
+stock dependency resolution has been tested in a live game.
+The remaining Holosun thermal reflex and HS/CS pink material defects
+are separate issues; their original bundles were not supplied here.
+
+Test by switching through both optic modes and ADS in raid; confirm
+stock optics are unaffected. The batch per-mod report should contain
+MAGNIFIER GRAPH VERIFIED for each eligible optic. If the magnifier
+still fails, send the new report and BepInEx LogOutput.log. If the
+Epic manifest layout is unrecognized, no magnifier changes are made.
 
 V34 — EOTECH / G33 OPTIC SHADER FIX
 ---------------------------------

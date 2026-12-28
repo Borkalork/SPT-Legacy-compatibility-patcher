@@ -41,7 +41,6 @@ def gather(mods,rows):
         if not mod.is_dir() or not path.is_file():continue
         try:r=json.loads(path.read_text(encoding="utf-8"))
         except Exception:continue
-        if r.get("compatibility_profile")=="epics-aio":continue
         keys={}
         for entry in r.get("bundles",[]):
             if entry.get("status","").startswith("skipped"):continue
@@ -55,13 +54,16 @@ def gather(mods,rows):
                 if pair in model_map:
                     old=model_map[pair]
                     if old.get("legacy_hands_controller")!=target.get("legacy_hands_controller"):hands_conflicts.add(pair)
+                    old["duplicate_full_model_name"]=bool(old.get("duplicate_full_model_name") or target.get("duplicate_full_model_name"))
                     # Retain the known pair when offline frames conflict: the live
                     # rig-marker path can still resolve it without guessing a stored axis.
+                    old_simple=old.get("simple_model");new_simple=target.get("simple_model")
+                    if old_simple!=new_simple:old["simple_model"]=None
                     for field,value in (("axis",axis),("up",up)):
                         if old.get(field) and value and sum(x*y for x,y in zip(old[field],value))<.97:
                             ambiguous.add(pair)
                         elif old.get(field) is None and value is not None:old[field]=value
-                else:model_map[pair]={"container":outer,"model":inner,"axis":axis,"up":up,"frame_evidence":target.get("frame_evidence"),"legacy_hands_controller":target.get("legacy_hands_controller")}
+                else:model_map[pair]={"container":outer,"model":inner,"axis":axis,"up":up,"frame_evidence":target.get("frame_evidence"),"simple_model":target.get("simple_model"),"legacy_hands_controller":target.get("legacy_hands_controller"),"duplicate_full_model_name":bool(target.get("duplicate_full_model_name"))}
                 keys[key].append(pair)
         found=set();item_models={}
         for rel in ("db/CustomItems","content/items"):
@@ -96,6 +98,11 @@ def tsv(models,ids,details=()):
         a=m["axis"];u=m.get("up")
         def fields(v):return [format(float(x),".9g") for x in v] if v else ["","",""]
         lines.append("\t".join(["M",m["container"],m["model"],*fields(a),*fields(u)]))
+        if m.get("duplicate_full_model_name"):
+            lines.append("\t".join(["D",m["container"],m["model"]]))
+        simple=m.get("simple_model")
+        if isinstance(simple,str) and 0<len(simple)<=200 and not any(c in simple for c in "\r\n\t"):
+            lines.append("\t".join(["S",m["container"],m["model"],simple]))
         h=m.get("legacy_hands_controller")
         if isinstance(h,str) and h and len(h)<=200 and not any(c in h for c in "\r\n\t"):
             lines.append("\t".join(["H",m["container"],m["model"],h]))
@@ -126,7 +133,7 @@ def dotnet10():
         if p.is_file():exe=str(p)
     if not exe:return None,None
     try:
-        result=subprocess.run([exe,"--list-sdks"],capture_output=True,text=True,timeout=20)
+        result=subprocess.run([exe,"--list-sdks"],capture_output=True,text=True,timeout=20,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) if os.name=="nt" else 0)
         versions=re.findall(r"^(10\.\d+\.\d+)\s+\[",result.stdout,re.M)
         if versions:return exe,max(versions,key=lambda x:tuple(map(int,x.split("."))))
     except (OSError,subprocess.SubprocessError):pass
@@ -163,12 +170,15 @@ def run(installation,batch,rows,apply,log):
     from material_targets import gather as gather_materials, lines as material_lines
     mat_names,mat_ids,mat_keys,mat_details=gather_materials(installation.mods,rows,models)
     mat_ids=sorted(set(mat_ids)|set(ids))
-    diagnostics=[]
+    from stock_preview_frame import catalog as stock_preview_catalog
+    from animation_tools import game_root
+    stock_frame,diagnostics=stock_preview_catalog(game_root(installation.shaders) if installation.shaders else None)
+    for message in diagnostics:log(message)
     material_records=collect_material_records(rows,installation.mods,installation.shaders,log,diagnostics)
     counts={"legacy_hands_controllers":sum(bool(m.get("legacy_hands_controller")) for m in models),"legacy_preview_models":len(models),"legacy_preview_item_ids":len(ids),"material_prefab_names":len(mat_names),"material_item_ids":len(mat_ids),"material_bundle_keys":len(mat_keys),"material_source_names":len(material_records),"verified_material_shaders":sum(bool(s) for _,s in material_records)}
     folder=Path(batch)/"RUNTIME-PREVIEW";folder.mkdir()
     (folder/"MATERIAL-REVIEW.txt").write_text("\n".join(diagnostics)+"\n",encoding="utf-8")
-    write_json(folder/"TARGETS.json",{"models":models,"ids":ids,"mods":details,"material_names":mat_names,"material_ids":mat_ids,"material_mods":mat_details,"material_bundle_keys":mat_keys,"material_source_evidence":material_records})
+    write_json(folder/"TARGETS.json",{"models":models,"stock_preview_frame":stock_frame,"ids":ids,"mods":details,"material_names":mat_names,"material_ids":mat_ids,"material_mods":mat_details,"material_bundle_keys":mat_keys,"material_source_evidence":material_records})
     summary=f"{sum(bool(m.get('legacy_hands_controller')) for m in models)} verified empty-base legacy Hands controllers; {len(models)} verified legacy model pairs; {len(ids)} custom item IDs; {len(mat_names)} material prefab names; {len(mat_ids)} material item IDs; {sum(bool(s) for _,s in material_records)} verified shader identities"
     row={"status":"SCAN — RUNTIME PREVIEW TARGETS","summary":summary,"counts":counts,"report":str(folder/"TARGETS.json"),"backup":None}
     if not apply or not (models or mat_names or mat_ids):return row
@@ -211,11 +221,11 @@ def run(installation,batch,rows,apply,log):
     if linked(dest) or linked(dest.parent):raise ValueError("linked plugin path refused")
     stage=folder/"plugin-stage";stage.mkdir()
     shutil.copy2(target/DLL,stage/DLL)
-    (stage/"targets.tsv").write_text(tsv(models,ids,details)+"\n".join(material_lines(mat_names,mat_ids,mat_keys)+["R\t"+n+"\t"+s for n,s in material_records])+"\n",encoding="utf-8")
+    (stage/"targets.tsv").write_text(tsv(models,ids,details)+("C\t"+"\t".join(format(float(v),".9g") for x in stock_frame for v in x)+"\n" if stock_frame else "")+"\n".join(material_lines(mat_names,mat_ids,mat_keys)+["R\t"+n+"\t"+s for n,s in material_records])+"\n",encoding="utf-8")
     mark=stage/"README.txt"
-    mark.write_text("WTT Legacy Preview Compatibility. Generated by launcher V34. To disable only this independent plugin, close SPT and remove this specific folder. No other mods need disabling. See BepInEx LogOutput.log for CHECKED/REPAIRED/REVIEW and ADS.\n",encoding="utf-8")
+    mark.write_text("WTT Legacy Preview Compatibility. Generated by launcher V43. To disable only this independent plugin, close SPT and remove this specific folder. No other mods need disabling. See BepInEx LogOutput.log for CHECKED/REPAIRED/REVIEW and ADS.\n",encoding="utf-8")
     dest.parent.mkdir(exist_ok=True)
-    if dest.exists() and (not (dest/"README.txt").is_file() or not any("Generated by launcher "+v in (dest/"README.txt").read_text(encoding="utf-8") for v in ("V13","V14","V15","V16","V17","V18","V19","V20","V21","V22","V23","V24","V25","V26","V27","V28","V29","V30","V31","V32","V33","V34"))):
+    if dest.exists() and (not (dest/"README.txt").is_file() or not any("Generated by launcher "+v in (dest/"README.txt").read_text(encoding="utf-8") for v in ("V13","V14","V15","V16","V17","V18","V19","V20","V21","V22","V23","V24","V25","V26","V27","V28","V29","V30","V31","V32","V33","V34","V35","V36","V37","V38","V39","V40","V41","V42","V43"))):
         raise ValueError("unexpected existing plugin directory; no replacement attempted")
     backup=None
     temporary=dest.with_name(".preview-new-"+stamp())

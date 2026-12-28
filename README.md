@@ -1,168 +1,117 @@
-# SPT Legacy Compatibility Patcher
+# SPT Legacy Compatibility Patcher — V43 FINAL
 
-I built this free, open-source patcher to bring older WTT-style mods back to life on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
+**SPT 5.0.0 / 5.0.1 • Windows x64 • Free and open source**
 
-## Current development — V37: blanket optic compatibility and weapon previews
+43 versions later, we finally got here. I started this because I wanted to keep older mods playable instead of waiting indefinitely for updates, and it turned into a full local compatibility tool. We've worked through audio, pink materials, broken optics, animations, quests, weapon previews, ADS, and a ridiculous number of inventory and trader icons. V43 is the final planned build for this round of development.
 
-I'm working toward blanket compatibility for legacy optics, not just a handful of ACOGs and magnifiers. The old approach was too specific. V37 now checks the actual components and asset layouts in the installed mod bundles instead of relying on the names of individual optics.
+You still need to download the mods from their original creators and install them yourself. My patcher works on your local files with your own SPT installation and WTT CommonLib. It does not distribute original mods, Tarkov assets, or game assemblies.
 
-Here's what I'm working on right now:
+## Download V43
 
-- **Optics:** automatic detection and repair of supported legacy fixed-power scopes, discrete multi-mode optics, magnifier combinations and standalone collimators. I'm using stock SPT optics as local references for the newer camera, glass and reticle components.
-- **White ADS views:** V35 introduced the magnifier graph repairs, and V36 expanded that work to legacy ACOGs after I found missing optic components in the client log. V37 applies the same verified repair approach to other matching optic layouts.
-- **Upside-down and sideways guns:** I'm correcting both the barrel direction and the upright orientation in trader, inspection, gunsmith and inventory previews.
-- **Rotation axes:** I'm working on getting custom weapons to rotate like the vanilla ones by measuring the original AKM and HK416 preview rig axes and matching verified custom preview hierarchies to those axes.
-- **Low-detail weapon previews and icons:** I'm requesting the highest available model LOD in the preview, rebuilding stale custom icons and improving image filtering. I'm not changing the game's global graphics settings or the models used in raids.
-- **More legacy mods:** I'm still expanding support beyond WTT, especially for mods that haven't received an update and aren't likely to receive one soon.
+- **[Download V43 source ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-Legacy-Patcher-V43-Source.zip)** — extract and run `START-PATCHER.cmd`.
+- **Portable Windows EXE:** V43 also has a standalone launcher build with a private Python runtime. Check the [Releases page](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/releases) for the executable when available; the source ZIP is the current GitHub download.
+- [SHA-256 checksums](SHA256SUMS.txt) · [Changelog](CHANGELOG.md) · [Source](patcher/) · [Validation results](patcher/TEST-RESULTS.txt)
 
-V37 has passed **105 automated regression tests** and static conversion checks on **26 supplied legacy optic bundles** (16 ACOGs, nine magnifier combinations and a two-mode SUSAT). All 26 were repaired under renamed and nested bundle paths, with zero additional changes on a repeat pass. The new preview plugin still needs to compile and be tested in my actual SPT installation. Full compatibility, especially thermal, night-vision and unsupported variable-zoom layouts, is still a work in progress. I won't pretend that a successful static test means every optic works in game.
+I've retired the older public ZIP from the main branch so people don't accidentally install an outdated version. Earlier changes remain in the Git history.
 
-## Download
+## Found a bug? Want another legacy mod supported?
 
-**Latest public build: V34 — SPT 5.0.0 / 5.0.1.**
+**[Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=compatibility-bug.yml)** · **[Request support for a legacy mod](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=legacy-mod-request.yml)** · **[Browse existing issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)**
 
-[Download V34 — SPT 5.0.0 / 5.0.1 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V34.zip)
+If something isn't right, please let me know. Include:
 
-V35, V36 and V37 are development/test builds. I'm holding them back from public downloads while I work through the remaining optic and preview issues. V34 remains available and includes V32's SPT 5.0.1 compatibility, V33's repeat-safe audio conversion and V34's verified optic shader repairs.
+- SPT build, patcher version, CommonLib version and affected mod version.
+- The exact affected item and screen (trader, inventory, inspection, gunsmith, ADS, or raid), what happened, and how to reproduce it.
+- A screenshot if it helps and relevant redacted excerpts from `REPORT.txt`, `BUILD.txt` or BepInEx `LogOutput.log`.
+- Whether a stock item behaves the same way and whether the problem existed before patching.
 
-I've removed the superseded older ZIPs from the main branch to avoid people downloading the wrong build. The changelog and Git history are still available.
+Don't upload original game assets, someone else's mod archives, player profiles, credentials, or personal information. See [the contribution guide](CONTRIBUTING.md).
 
-### Known issue: Holosun thermal reflex (Holosun Test)
+V43 is the final planned release, not the end of bug reporting. I'm still interested in helping older mods that haven't been updated and aren't likely to be updated anytime soon. I can't promise to support every mod, but I'll look at reproducible reports and requests.
 
-In my in-game test, the Holosun thermal reflex still displays a bright magenta rectangular lens/display surface in its inspection preview. Its original material or shader reference needs further investigation; a truly missing texture has not yet been established. The thermal reflex is not fully fixed in V34. I'm continuing to work on this and other specialized optics.
+## Everything we've accomplished
 
-[Changelog](CHANGELOG.md) · [Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new/choose) · [Known issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
-
-## Everything I've fixed so far
-
-This is the running list of repairs I've added across the patcher's development. Some have been confirmed in my own game, while others have passed asset, API, or installation checks and still need more playtesting.
-
-| Repair | What's been fixed or added |
+| Area | What the patcher now does |
 | --- | --- |
-| SPT 5.0.0 and 5.0.1 | Server assembly discovery, legacy version requirements, CommonLib 4.x support, and validated server API/reference migration. |
-| Server discovery | Finds the real server executable and assemblies even when the installation uses a Windows shortcut or relocated server directory. |
-| Original weapon audio | Repairs supported legacy firing loops, repeated shots, audio banks and dependency references. Keeps the original recordings rather than substituting another weapon's sounds. |
-| Pink and missing textures | Repairs supported stale shader references, material assignments, texture dependencies and eligible runtime materials while retaining original texture data. |
-| Weapon animations | Repairs recognized legacy animation references, controller compatibility and shared animation dependencies. Missing or ambiguous animations still need investigation. |
-| ADS and bipod deployment | Fixed the EVOLYS aiming and bipod issue in my V28 playtest by correcting the idle-state check for verified legacy Hands controllers. |
-| Weapon categories | Migrates supported legacy machine-gun categories to the correct installed SPT LMG/SAW categories when the stock reference can be verified. |
-| Optics | V34 expanded optic shader repairs; V35–V37 development adds verified missing optic component migration, magnifier, ACOG and matching discrete-optic repairs. The WTT SUSAT worked in my V20 playtest; the expanded scope repairs need live testing. |
-| Inventory and trader icons | Addresses rotated, inverted, poorly framed and stale cached icons. V37 development adds two-axis preview correction, a targeted higher-detail LOD request and improved icon resampling. Some inherited icon problems remain. |
-| Gunsmith and weapon previews | Repairs recognized legacy prefab and preview metadata, camera orientation and model framing. V37 is testing viewer-only alignment against measured stock weapon rig axes and higher-detail previews. |
-| Weapon effects | Repairs verified obsolete effect references, including supported smoke/material references and related dependencies. |
-| Custom quests | Migrates recognized legacy quest JSON, including missing fields in Epic's All In One, while preserving objectives, rewards and existing values. |
-| Legacy server mods | Supports verified server DLL metadata and API changes, including Epic's server boolean API migration. |
-| Mod conflict detection | Scans recognized item definitions and bundle keys for duplicates or conflicts without deleting items or modifying unrelated mods. |
-| Installation and recovery | One-button batch repair, staged installation, original-file backups, restore support, reusable scan caches, and detailed reports. |
+| SPT 5.0.0 / 5.0.1 | Finds the installed server and verifies compatibility with the actual SPT 5.0.x assemblies and applicable CommonLib 4.x dependencies. |
+| Server discovery | Resolves supported server layouts, Windows shortcuts, relocated server folders and local dependencies. |
+| Original audio | Repairs supported firing sounds, firing loops, repeat shots and audio dependencies while keeping the original recordings. Repeat runs preserve already-converted clips. |
+| Texture and shader fixes | Repairs eligible broken shader references, material assignments, texture dependencies, and pink or missing surfaces, including supported transparent magazine materials. Preserves original artwork and textures. |
+| Animations | Repairs recognized legacy animation references, controllers and dependency graphs. Ambiguous or unavailable animation data is reported rather than guessed. |
+| ADS and bipods | Corrects the shared idle-state query for verified legacy empty-base/Hands controllers. I confirmed the EVOLYS ADS and bipod fix in my V28 playtest. |
+| Optics and magnifiers | Detects supported legacy component graphs by content, not just filenames. Migrates legacy scope, lens, glass, reticle, magnifier and camera schemas using verified stock references from the user's installation. Covers eligible ACOG, magnifier, discrete scope and collimator layouts. I confirmed the WTT SUSAT worked after V20. |
+| White ADS screens | Repairs missing compatible optic components in supported magnifier and fixed/discrete scope graphs; unsupported thermal and variable-zoom layouts remain case-by-case. |
+| Weapon categories | Migrates verified obsolete machine-gun categories to matching installed LMG/SAW category references. |
+| Trader and inventory images | Rebuilds affected cached thumbnails, requests the highest available model LOD, improves filtering and framing, and uses signed geometry checks rather than blindly flipping images. In my testing the trader pictures were much sharper and the weapon orientations substantially improved. |
+| Inspection and gunsmith | Uses verified stock weapon axes and exact legacy model identities to align upright orientation, rotate about the appropriate preview axis and frame the model. Repairs supported duplicate full-model identity cases. I confirmed the Ultimax 100 gunsmith position was fixed in V42. |
+| RP46 and shared camera state | V43 validates the RP46's signed physical mesh frame and isolates shared icon camera state to address upside-down/offset/blank previews without a generic 180-degree flip. Preserves previously corrected weapon icons except targeted invalidation. |
+| Effects | Migrates supported obsolete smoke, material and effect dependency references. |
+| Quests | Migrates recognized legacy quest schemas, including supported missing fields in Epic's All In One, preserving quest objectives, rewards and values. |
+| Server mods | Safely updates supported server metadata and verified API references, including Epic's boolean API changes. Unknown or ambiguous DLL layouts are rejected. |
+| Conflict scanning | Checks recognized item IDs and bundle keys for duplicates and conflicts without automatically deleting items. |
+| Safety and recovery | Single-button batch repair, staging, automatic backups, restore support, repeat-safe scanning and detailed reports. Original client plugins and unrelated game assets are left alone. |
+| Packaging | One portable Windows EXE build consolidates the launcher and dependencies; source distribution remains available for transparency and development. The runtime compatibility plugin builds against your own SPT installation. |
+
+### Results from development and testing
+
+- **140 automated regression tests passed in V43**; all four C# source files passed syntax parsing. The portable EXE extraction and manifest were checked.
+- My V42 client plugin compiled with **zero errors** on my actual SPT installation. I confirmed better trader images and corrected orientations in earlier tests, and the Ultimax 100 gunsmith fix in V42.
+- Six supplied stock rifle bundles (AKM, AKMN, AKMS, AKMSN, VPO-209 and VPO-136) were structurally checked as reference frames.
+- **26 supplied legacy optic bundles** passed static conversion and repeat-run checks: 16 ACOG variants, nine magnifier combinations and a two-mode SUSAT. The current reference ACOG remained unchanged.
+- In my SPT 5.0.1 validation batches: **5/5 target server assemblies verified; 2,511 recognized item IDs checked, with zero duplicate IDs or conflicting bundle keys; 983 previously converted audio clips preserved.**
+- A V39 batch identified **173** verified legacy Hands controllers, **177** legacy model pairs, **189** custom preview IDs, **2,901** material prefab names, **2,450** material item IDs and **2,001** shader identities. These counts are discovery/validation results, not the number of unique in-game fixes.
+- The V37 local batch installed 63 Epic AIO optic script repairs and two True North optic script repairs. The V39 local batch compiled and installed the independent preview plugin.
+
+These are concrete development milestones, not a claim that every item or mod combination is flawless. The packaged V43 test report documents the exact validation boundary; the build host did not run Tarkov or compile V43 against the live SPT installation.
 
 ## Mods with compatibility work so far
 
-These are the mods recognized and processed by my compatibility patcher, not a claim that every asset or feature in every pack has been tested in game.
+These are mods the patcher has recognized and worked with in my installed-mod batches. Some received repairs, while others were scanned and left unchanged when no additional supported changes were necessary. **This is not a blanket in-game compatibility certification.**
 
-### Installed or specific compatibility work verified
-
-| Mod | Current compatibility status |
+| Mod | Compatibility work |
 | --- | --- |
-| WTT True North (`c11-tn-4`) | Server compatibility work and V34 optic shader repairs installed. Further animation and bundle review required. |
-| WTT Armory | Server, audio, material, preview and optic compatibility work; V34 optic shader repairs installed. Remaining category and animation references need review. |
-| Defibrillator | Server DLL repair installed in V32; V34 found no additional supported changes. Bundle review remains. |
-| EpicRangeTime — Epic's All In One | Supported server API and quest compatibility migrations. V34 reports server and recognized quest files current. V35 locally installed nine verified magnifier repairs; V36–V37 expand development coverage to eligible scope and collimator graphs. The original client plugin is unchanged. |
+| WTT True North (`c11-tn-4`) | Server, audio, material, animation, optic and preview checks/repairs; remaining animation references need review. |
+| WTT Armory | Server, original audio, material/shader, optic, animated Hands and weapon preview compatibility; remaining category/animation references need review. |
+| WTT Legends | Recognized audio, category, animation, material and preview checks; review flags remain. |
+| Eco-Attachment-Emporium | Audio preservation, materials, texture and icon checks; unresolved animations need review. |
+| Eco-WW2-Pack | Audio preservation, textures, icons, animation references and preview checks. |
+| EpicRangeTime — Epic's All In One | Verified server API and recognized quest migrations; content-detected supported scope/magnifier/optic graph repairs. Original client plugin unchanged. |
+| Defibrillator | Supported server DLL repair installed in V32; later runs found no additional supported changes. |
+| ChoccyRPG7 | Recognized bundle, icon and texture checks. |
+| Claymores | Recognized bundle checks. |
+| DynamicDestruction | Recognized bundle checks. |
+| Hawks-Arges | Recognized icon/texture and bundle checks. |
+| Hawks-RoNShields | Recognized bundle checks. |
+| Make-STM-great-again | Recognized bundle checks. |
+| RetextureGearAndClothing | Recognized retexture bundle checks. |
+| ScopeRetextureBlack | Recognized retexture bundle checks. |
+| spt_22lr | Recognized texture, icon and bundle checks. |
 
-### Other recognized legacy mods
+WTT-ServerCommonLib is a dependency and is left unchanged. **Denmarino.MP5K is not supported yet:** the metadata/API compatibility could not be established and the patcher refused to install a server DLL. Unsupported mod layouts are skipped, not blindly force-patched. The conflict scan is limited to recognized definitions.
 
-The following packs were scanned by V34. No additional supported changes were needed or made in that run, and review flags remain. This is partial compatibility coverage, not a full in-game certification.
+## Known limitations
 
-- ChoccyRPG7
-- Claymores
-- DynamicDestruction
-- Eco-Attachment-Emporium
-- Eco-WW2-Pack
-- Hawks-Arges
-- Hawks-RoNShields
-- Make-STM-great-again
-- RetextureGearAndClothing
-- ScopeRetextureBlack
-- spt_22lr
-- WTT-Legends
-
-WTT ServerCommonLib is a required dependency for the applicable mods, not a mod the patcher rewrites. Denmarino.MP5K is **not supported yet**: its server metadata compatibility could not be established, so the patcher refused to install changes. Other unsupported layouts are safely skipped rather than being force-patched.
-
-### Public V34 batch (SPT 5.0.1)
-
-- Verified all 5 target server assemblies.
-- Checked 2,511 item IDs: no duplicate IDs or conflicting bundle keys found in recognized definitions.
-- Preserved 983 previously converted audio clips across the reported packs.
-- Installed optic shader/reference updates in True North and WTT Armory.
-- Compiled and installed the independent runtime compatibility plugin, with 173 verified legacy Hands controllers, 174 verified model pairs, 189 custom preview item IDs, and 2,001 verified shader identities detected.
-- The batch itself performed static validation. My subsequent in-game check revealed the Holosun thermal reflex's remaining magenta surface. Review flags identify areas to investigate, not confirmed in-game defects.
-
-### Latest development testing (V35–V37)
-
-- V35 installed nine verified Epic AIO magnifier script repairs in my SPT 5.0.1 batch. The client log later confirmed that missing optic settings affected other legacy scopes too.
-- V36's 16 supplied ACOG variants passed structural and repeat-run checks. The two TA01 variants use a shared glass/body renderer, so their live behavior still needs testing.
-- V37 passed 105 regression tests and converted 26 supplied legacy optic bundles after moving them to arbitrary manifest paths. These are static checks, not a claim that every optic has been fixed in game.
-- Some modded weapon models still appear upside down, rotate incorrectly or appear low-poly in the UI. That's what I'm tackling in V37. If the original source mesh is genuinely low-poly, a compatibility patch cannot create detail that isn't there.
-
-## Expanding compatibility to more legacy mods
-
-I'm not stopping at WTT or the mods listed above. I'm continuing to add support for older mods that haven't been updated for SPT 5.0, especially those without an expected update in the near future. There are a lot of good mods that people still want to use, and I want to give those mods a chance to work again without asking the original creators to redistribute anything or giving up their original assets.
-
-My next priorities are blanket optic compatibility, consistent weapon rotation and detail across trader, gunsmith and inventory previews, remaining animation and material issues, and support for more legacy server and asset layouts. If there's an older mod you want to use, open a GitHub issue with its name, original version, your SPT version, and any relevant logs or patch reports. I'll use those reports to help expand compatibility.
-
-The goal is to make as many older mods playable as possible, not to simply change version numbers and hope they work.
-
-## What it does
-
-- Repairs supported broken texture, shader, and material references that can cause pink or missing surfaces on legacy models.
-- Repairs supported original weapon firing-audio references, preserving the original mod's sound assets where possible.
-- Repairs supported animation controllers and related legacy asset references.
-- Detects verified legacy empty-base/Hands-layer layouts and corrects the native idle-state query used by ADS and bipod deployment on the verified SPT 5.0 build.
-- Processes supported legacy item categories, quests, dependencies, and server-mod compatibility metadata.
-- Repairs supported inventory icons, trader previews, gunsmith presentation, and discrete optic schemas.
-- Detects installed supported mod folders and runs its repair stages through one launcher.
-- Creates backups and diagnostic reports; unsupported or ambiguous changes are flagged for review.
-
-Not every mod, weapon, asset graph, game build, or mod combination is supported. A successful static conversion is not proof of full in-game compatibility.
-
-## Audio, textures, and icons
-
-I spent a lot of time fixing broken firing sounds, pink textures, missing materials, shaders, animations, and inventory previews. This isn't just a version-number change. The patcher actually attempts to repair the assets in your installed mods.
-
-Some icons will still look off. Some were already messed up in the original mods, and I did what I could to make them look as good as possible without replacing the original artwork. If you find a new issue, please report it. I can't test every single item myself.
+- Not every legacy optic or special shader layout has been tested. The Holosun thermal reflex's magenta lens/display was reported earlier; its final live status has not been independently established.
+- Some icons were already wrong in the original mods. I've done what I can without replacing their artwork. The patcher can request the best existing LOD, but it cannot invent model or texture detail that isn't there.
+- Some animations, categories, material and bundle references still need review. A review flag is not a confirmed in-game defect.
+- The first trader visit after V43 may be slower while potentially contaminated native thumbnails regenerate. V43 does not delete the existing cache files.
+- The patcher is made for **SPT 5.0.0 / 5.0.1**. Other SPT versions and arbitrary mod combinations are not certified.
 
 ## Install and run
 
-1. Obtain a legitimate SPT 5.0 installation, WTT CommonLib 4.0.x, and the legacy mods from their original creators.
-2. Install those mods in your SPT instance according to their original instructions.
-3. Download and extract the patcher ZIP into a separate folder, **outside the live mods directory**.
-4. Close Tarkov, the SPT server, and TCF.
-5. Double-click `START-PATCHER.cmd`. If prompted, review the Python 3.12 or .NET 10 SDK setup before proceeding.
-6. Check the detected SPT installation, or browse to the folder containing `SPT_Runtime`.
-7. Select **Repair & install all** once. Review the results and backups before restarting the game.
-8. Test the affected mods in game. If something fails, retain the patch report and relevant log lines.
+1. Obtain a legitimate SPT 5.0 installation, any required WTT CommonLib 4.x dependency, and the original mods from their creators. Install each mod as instructed by its author.
+2. Run the portable V43 EXE if you have it, or extract the source ZIP into a separate folder **outside live mods** and double-click `START-PATCHER.cmd`.
+3. First-time setup may require internet and the Microsoft .NET 10 SDK. The portable version includes private Python/Tk and dependencies but may prompt to retrieve the pinned audio toolkit if a verified FMOD library isn't available.
+4. Confirm the detected SPT installation, or browse to the folder containing `SPT_Runtime` (or `SPT_Runtime` itself).
+5. Close Tarkov, the SPT server and TCF. Click **Repair & install all** and confirm.
+6. Check the batch report and client build result. If a repair fails, review its report or restore from the backup rather than forcing it. Start SPT and test the affected items.
 
-Use a clean backup or the launcher's available restore mechanisms if a repair makes an issue worse. Do not install patcher folders as server mods.
-
-## Current compatibility status
-
-| Area | Status |
-| --- | --- |
-| SPT 5.0.1 server assemblies | All 5 target assemblies verified and supported mods installed in my batch test (including True North, Armory, and Epic AIO); live gameplay remains unverified for this build |
-| WTT SUSAT scope | Confirmed working in my play test after V20 |
-| Trader and gunsmith preview orientation | V37 development: two-axis upright repair, native stock rotation axes where verified, and highest available preview LOD; in-game verification pending |
-| Original firing audio / animations | Supported repair stages; not verified across every weapon |
-| Missing or pink textures | Shader and material repair stages included; unresolved assets may remain |
-| Inventory icons | Best-effort repairs; some inherited defects or conversion issues may remain |
-| EVOLYS ADS and bipod deployment | **Fixed in V28 in my live test**; other affected legacy controllers require individual testing |
-| Other legacy mods | Case-by-case; no universal compatibility guarantee |
+See [the detailed instructions](patcher/README.txt) and [validation results](patcher/TEST-RESULTS.txt).
 
 ## Source and development
 
-The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The public source and ZIP are still V34, which retains V32's SPT 5.0.1 compatibility, V33's repeat-safe audio and report improvements, and V34's optic shader repairs. The installer compiles the independent client plugin against the local SPT installation.
+The source is in [patcher/](patcher/). It matches the downloadable V43 ZIP. The launcher repairs locally acquired files; no original game or mod assets are included. Runtime plugin compilation uses your installed SPT client.
 
-Read [the detailed launcher instructions](patcher/README.txt), [validation results](patcher/TEST-RESULTS.txt), and [contribution guide](CONTRIBUTING.md).
-
-Static smoke tests:
 ```sh
 cd patcher
 python -m pip install -r requirements.txt
@@ -170,7 +119,7 @@ python -m compileall -q .
 python -m unittest discover -s tests -v
 ```
 
-All 87 automated tests passed during V34 packaging. My subsequent SPT 5.0.1 batch test confirmed all five target assemblies, installed supported repairs for True North and WTT Armory, and compiled and installed the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in my own installation.
+140 Python regression tests passed. For contributions and test expectations, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Why I'm hosting this on GitHub instead of the Forge
 

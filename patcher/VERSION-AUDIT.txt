@@ -1,3 +1,27 @@
+V43 — scoped RP46 signed mesh and native icon capture isolation, runtime 1.22.0.
+- Retain V42 duplicate rig lookup and working Ultimax preview.
+- Protect shared render-camera state; re-key non-legacy native images once.
+- Asset scan cache 0.38.0 and existing material/ADS repair code retained.
+- No game assets included. Live testing required.
+
+V42 — duplicate-name full-rig resolution, runtime plugin 1.21.0.
+- Keep V41 graphics, materials, ADS, static patch stages and asset cache.
+- Exact two-axis rig-based disambiguation and narrow icon cache refresh.
+- No original game or mod assets distributed.
+
+V41 — preview regression follow-up
+- Runtime preview plugin 1.20.0 and new custom-only icon hash salt.
+- Removed approximate body direction rule. Local pooled geometry and
+  exact same-model signed reference. No game asset redistribution.
+- Asset patch cache revision preserved; other compatibility stages unchanged.
+
+V40 — portable follow-up
+- Changed runtime preview and material C# only, along with runtime identity,
+  release labels, docs and tests. Asset cache version remains 0.38.0.
+- Signed body cue, verified nested preview identities, late retries,
+  native icon geometry and guarded clear-magazine fallback.
+- No original game or mod assets included; no live validation claimed.
+
 V30 — V1–V29 SOURCE HISTORY AUDIT
 All 29 exact saved archives were inspected. The latest working implementation supersedes historical experiments; no installed third-party content is packaged.
 
@@ -114,3 +138,37 @@ updated runtime exact optical shader validation with new icon hash salt.
 Runtime C# plugin version 1.13.0. Asset cache context 0.34.0.
 87 tests passed, real reference material inspection and synthetic stale
 pointer idempotence verified. No upstream asset bytes packaged.
+
+V35: verified two-mode magnifier camera graph migration, local stock
+lens material reassignment restricted to physical lens slots, Epic AIO
+optical asset/manifest transaction with restore, standard pipeline
+integration and asset cache 0.35.0. Added magnifier_migrate.py and
+tests/test_v35_magnifiers.py. Updated fast_pipeline.py, epic_compat.py,
+installer.py, patcher.py, workflow.py, launcher_ui.py, runtime_preview.py,
+START-PATCHER.cmd, runtime C# version and targeted icon cache salt.
+All earlier repairs retained. 94 automated tests and nine original
+user-supplied combo bundles passed offline validation.
+
+V36: Epic AIO fixed-power optic graph migration
+  Added: fixed_scope_migrate.py, tests/test_v36_fixed_scopes.py
+  Updated: optic_migrate.py (actual CAB dependencies and material-slot review),
+    magnifier_migrate.py (independent scope / magnifier stages),
+    epic_compat.py, launcher_ui.py, workflow.py, patcher.py, runtime_preview.py,
+    START-PATCHER.cmd, PreviewCompat.cs, MaterialCompat.cs, V35 path test.
+  Preserved: verified magnifier migration and all prior repair stages;
+    no original assets included. Version/cache bumped to 0.36.0.
+
+V37: Content-based scope classification and stock-axis/LOD preview stage
+  Added: universal_optics.py, stock_preview_frame.py, tests/test_v37_universal.py
+  Updated: fast_pipeline.py, fixed_scope_migrate.py, optic_migrate.py,
+    magnifier_migrate.py, epic_compat.py, runtime_targets.py, runtime_preview.py,
+    PreviewCompat.cs, MaterialCompat.cs, workflow.py, launcher_ui.py,
+    patcher.py, START-PATCHER.cmd and previous optic tests for new content routing.
+  Preserved: all verified V36 scope and V35 magnifier repair behavior.
+  Version/cache 0.37.0; custom icon cache invalidated; no bundled game assets.
+
+V38: Shared visual preview correction and detached stock frame
+  Updated: stock_preview_frame.py, runtime_targets.py, runtime_preview.py,
+  PreviewCompat.cs, icon hash salts and launcher version.
+  Added: tests/test_v38_blanket_preview.py.
+  No public release or original game content included.

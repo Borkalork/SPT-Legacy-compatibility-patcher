@@ -1,40 +1,50 @@
 name: Compatibility bug
-description: Report a reproducible legacy mod compatibility problem
+description: Report a reproducible V43 or legacy mod compatibility problem
 title: "[Compatibility] "
 body:
   - type: markdown
     attributes:
-      value: Please provide redacted excerpts only. Do not upload original mods, game assets, credentials, or complete player profiles.
+      value: |
+        Thanks for testing! Search existing issues first. Provide redacted excerpts only. Do not upload original mods, game assets, credentials, personal paths or complete player profiles.
   - type: input
     id: versions
     attributes:
-      label: SPT build, patcher version, and CommonLib version
-      placeholder: SPT 5.0 build ..., V21, CommonLib ...
+      label: SPT build, patcher version and CommonLib version
+      placeholder: "SPT 5.0.1, V43, CommonLib 4.0.x"
     validations:
       required: true
   - type: input
     id: mod
     attributes:
-      label: Affected mod and version
+      label: Affected mod and exact version
+    validations:
+      required: true
+  - type: input
+    id: item
+    attributes:
+      label: Affected item and screen
+      placeholder: "RP46 — trader, inventory, gunsmith, ADS, raid, etc."
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
       label: Reproduction steps
-      description: Include the affected item, game screen, and whether a stock item has the same problem.
+      description: Include whether the problem existed before patching, whether stock items behave the same way, and relevant mod combinations.
     validations:
       required: true
   - type: textarea
     id: result
     attributes:
       label: Expected and actual behavior
+      description: Add a screenshot if useful; remove personal details.
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
-      label: Relevant redacted patch-report and log excerpts
+      label: Relevant redacted diagnostics
+      description: Include relevant REPORT.txt, BUILD.txt and BepInEx LogOutput.log excerpts; if the launcher failed, include its exact error.
       render: text
     validations:
       required: false

@@ -9,6 +9,7 @@ from binary import Asset,Bundle,astr,sstr,i32,u32,q64,pad
 from preview_schema import decode_stock_tree,script_metadata,script_reference
 
 ELCAN='assets/content/items/mods/scopes/scope_all_elcan_specter_dr_1-4.bundle'
+ACOG='assets/content/items/mods/scopes/scope_base_trijicon_acog_ta01nsn_4x32.bundle'
 LEGACY_LENS=-9032217959805226132
 LENS_SIGNATURE=('_FresAdd','_FresPow','_NormalHideness','_Shininess','_SpecPower','_SwitchToSightMultiplier','_ReflectColor','_SpecColor')
 BASE_FIELDS=('#374','#349','#490','#427')
@@ -77,9 +78,9 @@ def role_ref(a,o):
  tree,blob=decode_stock_tree(raw)
  data=a.body(o);spans=fields(tree,data)
  return dict(role=role,identity=ident,property_hash=prop,script_hash=a.b[hp-16:hp],type_hash=th,tree=tree,blob=blob,data=data,spans=spans)
-def gather_stock(root):
+def gather_stock(root,dependency=ELCAN):
  if not root:return None
- p=Path(root)/ELCAN
+ p=Path(root)/dependency
  if not p.is_file():return None
  z=Bundle(p.read_bytes())
  if not z.revision.startswith('6000.'):return None
@@ -116,7 +117,7 @@ def gather_stock(root):
     if len(mats)==1:lens.append(o.pid)
   if len(lens)!=1:raise ValueError('local stock OpticLens shader not verified')
   return dict(settings=refs['OpticSettings'],sight=refs['OpticSight'],
-    shader=(f'archive:/{cab}/{cab}',lens[0]),dependency=ELCAN)
+    shader=(f'archive:/{cab}/{cab}',lens[0]),dependency=dependency)
  return None
 
 def local(a,p,classes):
@@ -214,11 +215,12 @@ def migrate(a,stock,notes,scan=False):
  for o in a.objects:
   if o.cls!=114:continue
   r=verified_role(a,o)
+  if r and r[0]=='CollimatorSight':return a.b,0,None # hybrid requires its own verified graph migration
   if r and r[0] in OLD_ROLES:roles[o.pid]=(r[0],r[1],o)
  if not any(r[0]=='ScopeData' for r in roles.values()):return a.b,0,None
  # Exact legacy discrete scope materials only, located by both the old ID
  # and distinctive properties. Reuse the verified stock local shader asset.
- mats=[(o,n,off,p) for o,n,off,p in a.mat_ptrs() if p[1]==LEGACY_LENS and p[0]>0 and all(sstr(k) in a.body(o) for k in LENS_SIGNATURE)]
+ mats=[(o,n,off,p) for o,n,off,p in a.mat_ptrs() if p[1] in (LEGACY_LENS,8915825643343254485) and p[0]>0 and all(sstr(k) in a.body(o) for k in LENS_SIGNATURE)]
  if len(mats)!=1:
   notes.append('REVIEW legacy optic: no unique verified decorative lens material; preserved.')
   return a.b,0,None
@@ -226,6 +228,15 @@ def migrate(a,stock,notes,scan=False):
  if any(o.pid!=mo.pid and p==oldshader for o,_,_,p in a.mat_ptrs()):raise ValueError("legacy shader also serves an unverified material")
  decor=[o for o in a.objects if o.cls in (23,137) and pp(mo.pid) in a.body(o)]
  if len(decor)!=1:raise ValueError('ambiguous legacy decorative lens renderer')
+ # The TA01 legacy glass shares a body mesh. Never swap/reorder slots or
+ # replace mesh geometry to fake a dedicated glass renderer.
+ dr=decor[0];drbody=a.body(dr);drfields=fields(tree_for(a,dr),drbody)
+ slots=get(drbody,drfields,'m_Materials')
+ count=struct.unpack_from('<I',slots)[0]
+ if len(slots)!=4+12*count or sum(pointer(slots,4+12*i)==(0,mo.pid) for i in range(count))!=1:
+  raise ValueError('unverified decorative glass material slot')
+ if count>1:
+  notes.append(f'REVIEW shared decorative glass/body renderer: {mname}; original {count} material slots and geometry preserved. Verify body visibility and glass fading in ADS.')
  edits={};deleted=set();type_changes={};converted=set();groups={}
  for pid,(role,sc,o) in roles.items():groups.setdefault(o.typeindex,[]).append(o)
  for pid,(role,sc,o) in roles.items():
@@ -283,7 +294,7 @@ def migrate(a,stock,notes,scan=False):
  m=bytearray(a.body(mo));struct.pack_into('<iq',m,moff,*newshader);edits[mo.pid]=bytes(m)
  bundles=[o for o in a.objects if o.cls==142]
  if len(bundles)!=1:raise ValueError('expected one bundle manifest')
- edits[bundles[0].pid]=bundle_body(a,bundles[0],{(0,p) for p in deleted},oldshader,newshader,stock['dependency'])
+ edits[bundles[0].pid]=bundle_body(a,bundles[0],{(0,p) for p in deleted},oldshader,newshader,cab.rsplit('/',1)[-1].lower())
  # Reject any remaining pointer to a removed object across all retained bodies.
  for o in a.objects:
   if o.pid in deleted:continue

@@ -17,10 +17,14 @@ def show_error(exc):
 def main():
     try:
         import tkinter as tk
-        from launcher_ui import Launcher
         root=tk.Tk()
+        root.withdraw()
+        from portable_support import configure_portable
+        configure_portable(root)
+        from launcher_ui import Launcher
         root.report_callback_exception=lambda kind,value,tb:show_error("".join(traceback.format_exception(kind,value,tb)))
         Launcher(root)
+        root.deiconify()
         root.mainloop()
     except Exception:
         show_error(traceback.format_exc())

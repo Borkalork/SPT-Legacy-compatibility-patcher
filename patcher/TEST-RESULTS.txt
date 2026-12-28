@@ -1,3 +1,159 @@
+V43 — RELEASE CANDIDATE VALIDATION
+----------------------------------
+V42 user BUILD.txt: 0 errors, one existing unused-field warning. V42 user
+log confirmed duplicate model identification for RP46 and Ultimax,
+Ultimax visible final-frame geometry stable, RP46 native rig/mesh mismatch,
+unsigned icon roll and 71 pooled versus 45 live mesh renderers. User
+confirmed Ultimax fixed, RP46 inverted, and trader icon displacement.
+The actual uploaded RP46 main mesh has a unique matching MeshFilter and
+MeshRenderer, with a dominant local Z extent and verified forward/up
+agreement from the existing rig coordinates. No source asset altered.
+All 140 Python regression tests passed, including source guards for
+capture state restoration, scoped signed physical preview frame, cache
+namespace isolation and prior behavior. All four C# files syntax parsed.
+Actual V43 Windows client assembly compilation and gameplay not tested.
+
+V42 — ACTUAL BUNDLE IDENTITY REGRESSION
+--------------------------------------
+User confirmed V41 trader icons improved; two remaining models in the
+runtime log had no verified loaded container/full-model pair.
+Both supplied main assets were parsed directly: each had exactly two
+case-insensitive same-name transforms and exactly one actual rig with
+direct Weapon_root, unique nested chamber marker and mesh renderer.
+All twelve supplied attachment bundles had no full weapon target and
+remain untouched. V41 cache salt preserved except verified collision
+identities. Source tests cover hierarchy scope, ambiguity rejection,
+target transmission and targeted cache invalidation. Live SPT validation
+and compile verification still required.
+
+V41 — VERIFIED NATIVE ICON REGRESSION
+-------------------------------------
+User V40 BUILD.txt: build succeeded, one pre-existing unused-field
+warning, zero errors. Runtime log: 147 native icon geometry failures,
+0 successful checks; DP28 two false-positive bitmap half-turns.
+CZ/DP29 exact native capture was not identified in the supplied log.
+Synthetic signed same-model profile tests cover top/bottom magazines,
+ambiguous symmetry, conflicting profiles and unrelated silhouettes.
+Static tests require exact model identity, local pooled geometry scope,
+late reference invalidation and no silhouette-only half-turn.
+No actual SPT installation or live game process in this build host.
+
+V40 — REMAINING PREVIEW CASES
+------------------------------
+- User's V39 BepInEx log was reviewed: signed direction was ambiguous for
+  some UMP and M1918 captures, the reported Ultimax had a grid occurrence
+  but no final-frame gunsmith repair, and the Scorpion clear magazine was
+  preserved despite its incompatible shader.
+- 121 Python regression checks passed, including the synthetic signed
+  silhouette, symmetry and source safety guards. C# source syntax checks
+  are not a compilation against the actual SPT client.
+- Portable Go extraction and manifest checks are performed separately.
+- Remaining uncertainties: real capture timing and camera orientation,
+  installed SPT runtime compilation, original shader/texture detail and
+  material appearance. Live game tests are required.
+
+V39 — CLIENT COMPILER FIX / PORTABLE WINDOWS PACKAGE
+------------------------------------------------------
+User's actual V38 SDK log has one blocking error, CS0136 at
+PreviewCompat.cs(1852,54), caused by the inner local v shadowing the
+existing marker local v. Renamed the inner local to projectedAcross.
+The other reported diagnostic CS0414 is a nonblocking unused-field warning.
+The Windows executable is cross-compiled with a private CPython runtime,
+Tk and Windows Python wheels. Source-only static checks are not a live
+Windows launch or full local SPT client assembly compilation.
+The portable app requires an existing verified upstream FMOD DLL or user-
+approved first-launch retrieval of the pinned toolkit wheel.
+The UI now exposes the client compile log; no original game assets bundled.
+
+V38 — COMMON PREVIEW REGRESSION VALIDATION
+-------------------------------------------
+- Six user-supplied Unity 6 stock rifle containers structurally read:
+  AKM, AKMN, AKMS, AKMSN, VPO-209, VPO-136. Full and simple models
+  were verified as explicitly referenced independent serialized roots;
+  all six agree on stock forward approximately +Z and top +Y.
+- All six full/simple identity records verified from the actual bundles.
+- 112 automated regressions passed, including new detached root, frame
+  disagreement, simple model identity/conflict and preview source guards.
+- All four C# source files passed syntax parsing. This is not compilation.
+- Tested using static parsing and Python source fixtures, not live SPT.
+  No local SPT client/interop assemblies available for C# compilation.
+  Final visible rotation, actual drag behavior, texture quality and
+  capture timing remain to be verified in the user's running game.
+- No original game assets or third-party mod assets packaged.
+
+V37 — CONTENT-BASED OPTIC AND PREVIEW REGRESSION VALIDATION
+---------------------------------------------------------
+- Actual user-supplied 16 TA01/TA44/TA31 scope bundles, 9 magnifier combos
+  and a legacy two-mode SUSAT bundle all passed the content-based stage
+  under arbitrary renamed/nested manifest keys. One current stock ACOG
+  bundle remained untouched. All 26 repaired bundles had zero repeat
+  changes. All nine magnifier graph migrations were specifically verified.
+- 105 source-only regression tests passed, including safe manifest
+  selection, independent dependency stages, backup/restore, synthetic
+  stock frame transformation, mirrored/nonuniform-frame rejection,
+  Epic preview target collection and preview source guards.
+- No live SPT client or local SPT 5.0 interop assemblies in this workspace:
+  client plugin compilation and actual native stock-axis, preview LOD,
+  inventory and ADS behavior must be verified on the installed game.
+  Standalone collimator migration uses known stock and legacy component
+  schemas; a standalone affected legacy sample was not provided.
+- No game or third-party mod assets are packaged.
+
+V36 — FIXED-POWER OPTIC REGRESSION VALIDATION
+-------------------------------------------
+- 16 unique user-supplied legacy ACOG samples: 2 TA01, 1 TA44, 13 TA31.
+- Current local Unity 6 TA01 ACOG source verified: optic component schema,
+  local CW FX/OpticLens shader with matching saved-property signature.
+- Each sample structurally converted to OpticSettings and validated exact
+  original lens/reticle/aim reference, original camera values, mapped
+  effect values, original mesh/renderer and transform bytes, material
+  properties, texture data, typed stock shader preload and CAB dependency.
+  Each repeat run made zero changes.
+- Both TA01 variants have a shared two-slot body/lens renderer; geometry
+  and material order retained, live body visibility and fade need testing.
+  TA31/TA44 source custom shader identities remain subject to review.
+- Combined actual-input Epic manifest: 16 fixed scopes and all 9 V35
+  magnifiers staged, retaining original dependencies and producing no
+  changes on a repeat run. Original on-disk files remained untouched
+  until the test explicitly applied the changes to its temporary copy.
+- 100 source-only regression tests passed, including V35's transactional
+  install/undo tests and V36’s independent scope/magnifier dependency paths.
+- No game/client runtime was available here. Results are static validation,
+  not proof of gameplay compatibility. The independent preview plugin is
+  compiled against the user's local game assemblies by the launcher.
+
+V35 — REAL MAGNIFIER REGRESSION VALIDATION
+------------------------------------------
+- The provided V34 live client log explicitly identifies Epic AIO
+  magnifier bundle paths, missing ScopeData/ScopeCameraData/
+  ScopeEffectsData, and OpticSettings component is null in OpticSight.Awake.
+- All nine user-supplied 2022.3 legacy combos match one magnified mode,
+  one un-magnified collimator mode and the same shared opaque body/lens
+  material layout. The local 6000.5 HHS-1 stock bundle exposes the exact
+  newer optic/collimator/cache schemas and verified glass material.
+- All nine actual bundle inputs passed migration in memory, validated
+  preservation of original camera FOV, original reticle reference,
+  source texture/mesh/transform bytes, original material properties,
+  updated script identities/types and exact two-mode cache ownership.
+  36 physical lens renderer material references use local stock glass.
+  Repeat migration made zero changes in all nine. A separate standard
+  WTT pipeline test staged the EXPS3 high combo with the correct local
+  stock dependency and passed the original material guard.
+- Confirmed current stock HHS material is in its preload list and
+  references CW FX/OpticLens with native glass properties. No stock
+  game or mod bytes are included in the patcher ZIP.
+- 94 automated tests passed, including synthetic transaction/manifest,
+  restore, unsafe path, missing stock manifest dependency, no-op and
+  failure guards. The actual Epic manifest was not supplied; live
+  local manifest/asset dependency loading must still be checked.
+- Runtime C# retains all existing recovery behavior; only plugin
+  version and targeted material icon cache salt were bumped.
+- No in-game V35 test or local Windows C# compilation performed.
+  External custom optic materials without verified identities remain
+  REVIEW; the Holosun thermal reflex and HS/CS visual issues are not
+  claimed fixed. This is a private test candidate, not a published
+  release.
+
 V34 — OPTIC SHADER REGRESSION RESULTS
 ------------------------------------
 - Python compileall passed. 87 tests passed (73 retained, 14 new).

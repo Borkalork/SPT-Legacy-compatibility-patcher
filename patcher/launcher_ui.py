@@ -1,4 +1,4 @@
-"""SPT 5.0 WTT Patcher V34 — guided desktop launcher."""
+"""SPT 5.0 WTT Patcher V43 — guided desktop launcher."""
 from __future__ import annotations
 import json
 import os
@@ -87,7 +87,7 @@ class Launcher:
         return outer,inner
 
     def build(self):
-        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V34")
+        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V43")
         r.configure(bg=BG)
         w=min(1180,r.winfo_screenwidth()-35);h=min(890,r.winfo_screenheight()-80)
         r.geometry(f"{max(w,860)}x{max(h,650)}")
@@ -99,7 +99,7 @@ class Launcher:
         left=tk.Frame(header,bg=NAVY);left.pack(side="left",fill="x",expand=True)
         tk.Label(left,text="SPT Compatibility Patcher",bg=NAVY,fg="white",font=(FONT,20,"bold")).pack(anchor="w")
         tk.Label(left,text="SPT 5.0  /  WTT and supported mod packs",bg=NAVY,fg="#B8CBD7",font=(FONT,10)).pack(anchor="w",pady=(2,0))
-        tk.Label(header,text="V34",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
+        tk.Label(header,text="V43",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
         body=ttk.Frame(r,padding=(16,12,16,10));body.pack(fill="both",expand=True)
 
         box,setup=self.card(body,10);box.pack(fill="x",pady=(0,10))
@@ -152,6 +152,7 @@ class Launcher:
         ttk.Label(title2,text="4. Results",style="Title.TLabel").pack(side="left")
         self.open_work_btn=self.btn(title2,"Open work folder",self.open_work);self.open_work_btn.pack(side="right")
         self.report_btn=self.btn(title2,"Open report",self.report);self.report_btn.pack(side="right",padx=(0,6))
+        self.build_log_btn=self.btn(title2,"Client build log",self.build_log);self.build_log_btn.pack(side="right",padx=(0,6))
         progressbar=ttk.Frame(bottom,style="Card.TFrame");progressbar.pack(fill="x",pady=(6,3))
         ttk.Label(progressbar,textvariable=self.phase,style="Muted.TLabel").pack(side="left",fill="x",expand=True)
         ttk.Label(progressbar,textvariable=self.percent,style="Muted.TLabel").pack(side="right")
@@ -377,7 +378,7 @@ class Launcher:
         identity=" Local TCF identities may change old mod GUIDs." if opts.local_identity else ""
         msg=("Repair and install ALL supported mods in this SPT installation?\n\n"
              "All repair stages run automatically. Every replaced original is backed up. A separate preview-only client plugin is built against the local SPT 5.0 API. It requires the .NET 10 SDK. "
-             "Unsupported and failed repairs are not installed. Epic’s AIO is a server-code and quest-schema profile; its original assets and client plugin are left unchanged.\n\n"
+             "Unsupported and failed repairs are not installed. Epic’s AIO includes server/quest repair and the content-detected optic layout repair; unrelated assets and the original client plugin are left unchanged.\n\n"
              "Completed repairs with outstanding review warnings will also be installed; "
              "they may still need fixes."+identity+" Static checks cannot guarantee in-game compatibility.")
         if not self.confirmed_closed(msg):return
@@ -402,6 +403,14 @@ class Launcher:
         if p:
             try:open_path(p)
             except Exception as e:messagebox.showerror("Open report",str(e),parent=self.root)
+    def build_log(self):
+        if self.busy:return
+        batch=Path(self.last_batch) if self.last_batch else None
+        p=batch/"RUNTIME-PREVIEW"/"BUILD.txt" if batch else None
+        if not p or not p.is_file():
+            messagebox.showinfo("Client build log","No client build log was generated in the last completed batch.",parent=self.root);return
+        try:open_path(p)
+        except Exception as e:messagebox.showerror("Client build log",str(e),parent=self.root)
     def open_work(self):
         if not self.installation:return
         try:

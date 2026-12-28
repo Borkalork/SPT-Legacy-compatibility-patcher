@@ -11,9 +11,9 @@ import ads_template
 import category_migration
 from review_flags import review_counts
 from quest_repair import run_quest_only
-VERSION='0.34.0'
-# Invalidate old asset scan cache because V34 adds optic shader evidence and repairs.
-ASSET_CACHE_VERSION='0.34.0'
+VERSION='0.43.0'
+# Invalidate old asset scan cache because V38 adds verified simple-model identities and preview updates.
+ASSET_CACHE_VERSION='0.38.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
 from conflicts import run_conflicts
 from dependency_scan import graph_scan
@@ -80,7 +80,7 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
  if inside(outparent,root) or any(p.name.lower()=='mods' for p in [outparent,*outparent.parents]):raise ValueError('Choose an output/report directory outside the input folder and live mods directory.')
  from epic_compat import is_epic, run as run_epic
  if is_epic(root):
-  return run_epic(root,shaderfile,commonfile,outparent,apply=apply,serverdir=server_path or serverdir,log=log)
+  return run_epic(root,shaderfile,commonfile,outparent,apply=apply,serverdir=server_path or serverdir,log=log,optics=only!=set() and do_shader)
  reject_links(root)
  original,entries,files=read_manifest(root)
  missing=[k for k,p in files.items() if not p.is_file()]
@@ -176,7 +176,7 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   r['global_notes'].extend(target_notes)
   r['target_assemblies']=sorted(targets)
   log('Target assemblies found: '+', '.join(sorted(targets)))
-  if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V34 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
+  if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V38 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
   if not targets:warn('Target dependency assemblies could not be verified; server DLL changes will be skipped.')
   dllchanges={}
   for d in sorted(root.glob('*.dll')):

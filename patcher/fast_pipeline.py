@@ -17,6 +17,9 @@ from material_evidence import collect as collect_material_evidence
 from bundle_guard import audit_materials, texture_index, validate as validate_bundle_materials
 from optic_port import catalog as optic_catalog,patch as optic_patch,SCOPE_PATHS
 from optic_migrate import gather_stock as optic_migration_catalog,migrate as optic_migrate
+from magnifier_migrate import HHS, stock_catalog as magnifier_catalog, migrate_asset as magnifier_migrate, patch_combo_shaders
+from universal_optics import collimator_asset
+from optic_migrate import verified_role
 from effect_refs import catalog as effect_catalog,patch as effect_patch,EFFECT_PATHS
 
 def digest(b):return hashlib.sha256(b).hexdigest()
@@ -88,16 +91,20 @@ class BatchResources:
   return self.get("effect references",paths,lambda:effect_catalog(root),log)
  def optics(self,shader,log):
   root=game_root(shader)
-  paths=[root/rel for rel in SCOPE_PATHS] if root else []
+  paths=[root/rel for rel in (*SCOPE_PATHS,HHS)] if root else []
   def build():
    refs,notes=optic_catalog(root)
    try:
-    migration=optic_migration_catalog(root)
+    from fixed_scope_migrate import catalog as discrete_catalog
+    migration=discrete_catalog(root)
     if migration:
      refs["__discrete_migration__"]=migration
      notes.append("Verified current local discrete optic component migration and OpticLens shader reference.")
     else:notes.append("REVIEW discrete optic migration: verified local Elcan reference unavailable.")
    except Exception as e:notes.append("REVIEW discrete optic migration catalog: "+str(e))
+   try:
+    if root:refs["__magnifier__"]=magnifier_catalog(root);notes.append("Verified local HHS-1 magnifier component and lens material reference.")
+   except Exception as e:notes.append("REVIEW magnifier catalog: "+str(e))
    return refs,notes
   return self.get("optic schemas",paths,build,log)
  def server(self,paths,log):
@@ -171,7 +178,14 @@ def bundle_job(job,config=None):
  result=blob;safe_cache=True;graph=cfg.get("graph",{}).get(key,{})
  try:
   z=Bundle(blob)
-  if not z.revision.startswith(("2019.4.","2022.3.")):
+  if z.revision.startswith("6000."):
+   # Current engine bundles need no old schema rewrite, but verified custom
+   # weapon frames still belong in the preview target list.
+   if cfg.get("icons",True):
+    from universal_optics import inspect
+    _,targets=inspect(blob,True);preview_targets.extend(targets)
+   notes.append("Current Unity 6 bundle retained; preview targets checked read-only.")
+  elif not z.revision.startswith(("2019.4.","2022.3.")):
    notes.append("REVIEW bundle engine "+z.revision+" not supported for rewriting");status="skipped"
   else:
    f=z.files();allchanges={};added_shader=False
@@ -185,6 +199,27 @@ def bundle_job(job,config=None):
      try:
       preview_targets.extend(collect_runtime_targets(a,graph.get("scripts",{})))
      except Exception as e:notes.append("REVIEW runtime preview identity: "+str(e))
+    combo=False
+    stock_combo=cfg.get("optic_refs",{}).get("__magnifier__")
+    if stock_combo and cfg.get("shader") and all(x in bb for x in (b"ScopeData",b"ScopeCameraData",b"ScopeEffectsData",b"CollimatorSight")):
+     try:
+      migrated,n=magnifier_migrate(a,stock_combo,notes)
+      if n:
+       a=Asset(migrated);combo=True;op+=n
+       if cfg["apply"]:allchanges[name]=migrated
+       if HHS not in depkeys:extra_deps.add(HHS)
+     except Exception as e:notes.append("REVIEW magnifier graph skipped: "+str(e));safe_cache=False
+    collimator=False
+    if cfg.get("shader") and b"CollimatorSight" in bb and not combo and a.tree:
+     try:
+      roles={r[0] for o in a.objects if o.cls==114 for r in [verified_role(a,o)] if r}
+      collimator="CollimatorSight" in roles and not roles.intersection({"ScopeData","OpticSight","OpticSettings"})
+      if collimator and stock_combo:
+       migrated,n=collimator_asset(a,stock_combo,cfg["shader"],notes)
+       if n:
+        a=Asset(migrated);op+=n
+        if cfg["apply"]:allchanges[name]=migrated
+     except Exception as e:notes.append("REVIEW collimator graph skipped: "+str(e));safe_cache=False
     edits={};new_external=None
     has_controller|=any(o.cls==91 for o in a.objects)
     engine=None
@@ -192,9 +227,11 @@ def bundle_job(job,config=None):
      try:
       engine=copy.copy(cfg["shader"])
       engine.custom={**engine.custom,**graph.get("shader_catalog",{})}
-      se={};count,new_external=shader_patch(a,blob,engine,se,notes);edits.update(se);ns+=count
+      se={};count,new_external=(patch_combo_shaders if combo or collimator else shader_patch)(a,blob,engine,se,notes);edits.update(se);ns+=count
       if count:added_shader=True
-     except Exception as e:notes.append("REVIEW shader patch skipped: "+str(e));new_external=None;safe_cache=False
+     except Exception as e:
+      if combo:raise ValueError("magnifier shader repair rejected: "+str(e)) from e
+      notes.append("REVIEW shader patch skipped: "+str(e));new_external=None;safe_cache=False
     try:
      material_evidence.extend(collect_material_evidence(a,engine,edits,full_names(blob) if engine and a.shaders() else None))
      texture_refs_checked+=audit_materials(a,name,graph,notes)

@@ -117,6 +117,8 @@ def fixed_drives():
 def discover(hints=(), drives=None):
     """Bounded search of remembered/nearby roots, then fixed-drive top-level folders."""
     seeds = [Path(p) for p in hints if p]
+    if os.environ.get("SPT_PATCHER_PORTABLE")=="1" and os.environ.get("SPT_PATCHER_LAUNCH_DIR"):
+        seeds.append(Path(os.environ["SPT_PATCHER_LAUNCH_DIR"]))
     seeds.extend((Path.cwd(), Path(__file__).parent, Path.home()/"Games", Path.home()/"Documents", Path.home()/"Desktop"))
     disks = fixed_drives() if drives is None else [Path(p) for p in drives]
     for disk in disks:
@@ -146,7 +148,7 @@ def mod_summary(path):
     if not p.is_dir() or linked(Path(path)):
         return "Not a regular mod directory"
     from epic_compat import is_epic
-    if is_epic(p):return "Epic AIO — server compatibility"
+    if is_epic(p):return "Epic AIO — server, quest and verified magnifier compatibility"
     if not (p/"bundles.json").is_file() or not (p/"bundles").is_dir():
         return "Unsupported layout"
     if not any(f.is_file() and not linked(f) for f in p.glob("*.dll")):
@@ -162,7 +164,7 @@ def mod_summary(path):
 
 def eligible(path):
     info=mod_summary(path)
-    return info.endswith(" bundles") or info=="Epic AIO — server compatibility"
+    return info.endswith(" bundles") or info=="Epic AIO — server, quest and verified magnifier compatibility"
 
 def quest_only_candidate(path):
     """A standalone recognized quest directory, not a missing/incomplete bundle pack."""
@@ -186,7 +188,7 @@ def installed_inventory(installation):
                 skipped.append((p, "CommonLib dependency; left unchanged"))
                 continue
             info = mod_summary(p)
-            if info.endswith(" bundles") or info=="Epic AIO — server compatibility":
+            if info.endswith(" bundles") or info=="Epic AIO — server, quest and verified magnifier compatibility":
                 supported.append((p, info))
             elif quest_only_candidate(p):
                 supported.append((p, "Quest JSON only"))
@@ -464,7 +466,8 @@ def undo_file_repair(installation, folder, j, log):
             if len(rel.parts)!=1 or rel.name.casefold()!="epicsaio.dll":raise SafetyError("Unsafe Epic server backup entry.")
         elif j.get("mode")=="epic-server-data":
             from quest_migration import epic_quest_path
-            if not (len(rel.parts)==1 and rel.name.casefold()=="epicsaio.dll" or epic_quest_path(rel)):
+            from magnifier_migrate import epic_asset_path
+            if not (len(rel.parts)==1 and rel.name.casefold()=="epicsaio.dll" or epic_quest_path(rel) or epic_asset_path(rel)):
                 raise SafetyError("Unsafe Epic server/data backup entry.")
         else:raise SafetyError("Unknown file backup mode.")
         target=checked_path(dest,rel);backup=checked_path(base,rel)

@@ -1,4 +1,4 @@
-"""Epic's AIO: server-code and quest-schema compatibility. Never open or rewrite asset bundles."""
+"""Epic AIO: server/quest repair and the verified, narrow optic migration."""
 from pathlib import Path
 import hashlib
 import json
@@ -29,8 +29,8 @@ def server_dll(root):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None, log=print):
-    """Prepare only server DLL and recognized quest JSON changes."""
+def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None, log=print, optics=False):
+    """Prepare server/quest changes and optional verified scope/magnifier/manifest changes."""
     from managed import convert_dll, discover_targets, TARGETS
     from server_bundle import candidate_paths
     from installer import linked
@@ -41,14 +41,14 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
         raise ValueError("Unsafe Epic input or output folder.")
     folder = outparent / (root.name+"-EPIC-SERVER-"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     folder.mkdir(parents=True)
-    r = dict(version="0.34.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
+    r = dict(version="0.43.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
              status="INCOMPLETE", compatibility_profile="epics-aio", counts={"dlls_changed":0,"processed":0,"changed_bundles":0},
              global_notes=[], dlls=[], bundles=[])
     def note(msg):
         r["global_notes"].append(msg); log(msg)
     def save():
         atomic_bytes(folder/"REPORT.json", json.dumps(r, indent=2).encode())
-        lines=["EPIC'S ALL IN ONE — SPT 5.0 SERVER COMPATIBILITY",r["status"],str(root),"",
+        lines=["EPIC'S ALL IN ONE — SPT 5.0 COMPATIBILITY",r["status"],str(root),"",
                *r["global_notes"]]
         for d in r["dlls"]:
             lines += ["",d["file"]+": "+d["status"],*d["notes"]]
@@ -61,8 +61,8 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
             lines.extend("REVIEW " + e for e in q["errors"])
         atomic_bytes(folder/"REPORT.txt", ("\n".join(lines)+"\n").encode())
     try:
-        note("Epic profile: original mod GUID preserved. No asset bundles, textures, sounds, animations, client DLLs, or profile saves are inspected, copied or modified.")
-        note("REVIEW: Only the server-code and recognized quest-schema compatibility migration is attempted. Epic's separate client shader component and in-game behavior are not verified. TCF may still display the upstream version.")
+        note("Epic profile: original mod GUID preserved. Original client DLLs, sounds, quest content, unrelated bundles and profile saves are not modified.")
+        note("REVIEW: Server/quest compatibility and, in full mode only, content-detected verified optic graph and shader migration. Epic's separate client component and live behavior are not verified. TCF may still display the upstream version.")
         dll = server_dll(root)
         paths = [Path(commonfile)] if commonfile and Path(commonfile).is_file() else []
         paths.extend(candidate_paths(root, shaderfile, commonfile, serverdir, TARGETS,log=note))
@@ -89,6 +89,17 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
             if qinfo["fields_to_add"]:
                 note("Missing message fields use the stock SPT quest-ID localization-key format. Existing translations and quest content remain unchanged; untranslated keys may display as text.")
         pending.extend(quest_changes)
+        if optics:
+            from magnifier_migrate import plan_epic
+            optic_notes=[]
+            try:
+                optic_changes,optic_count=plan_epic(root,shaderfile,optic_notes,r["bundles"])
+                pending.extend(optic_changes)
+                r["counts"].update(optic_repairs=optic_count,changed_bundles=optic_count)
+                r["epic_optics"]=True
+            except Exception as ex:
+                optic_notes.append("REVIEW Epic optic stage not applied: "+str(ex))
+            for message in optic_notes:note(message)
         if pending:
             if apply:
                 stage=folder/"server-stage";stage.mkdir()
@@ -108,9 +119,9 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
                 # Retain the V23 single-DLL journal field for old tooling.
                 if new!=original:r["file_repair"]=records[0]
                 r["output"]=str(stage)
-                r["status"]="COMPLETED — EPIC SERVER / QUEST FILES STAGED; REVIEW REQUIRED"
+                r["status"]="COMPLETED — EPIC FILES STAGED; REVIEW REQUIRED"
             else:r["status"]="COMPLETED — EPIC UPDATE AVAILABLE; REVIEW REQUIRED"
-        else:r["status"]="COMPLETED — EPIC SERVER / QUEST FILES CURRENT; REVIEW REQUIRED"
+        else:r["status"]="COMPLETED — EPIC FILES CURRENT; REVIEW REQUIRED"
     except Exception as e:
         r["status"]="FAILED — DO NOT INSTALL"
         note("ERROR "+str(e))
@@ -120,13 +131,14 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
     return r,folder
 
 def install_staged(root, folder, report):
-    """Apply the validated DLL and/or quest files as one verified transaction."""
+    """Apply the validated DLL, quest and/or narrowly scoped optic files as one transaction."""
     from installer import ensure_game_closed, linked
     from quest_migration import checked_path, Change, apply, epic_quest_path
     root,folder=Path(root),Path(folder)
     records=report.get("file_repairs") or ([report["file_repair"]] if report.get("file_repair") else [])
     if not records or not report["status"].startswith("COMPLETED"):
         raise ValueError("No validated Epic server or quest files were staged.")
+    from magnifier_migrate import epic_asset_path
     dll=server_dll(root)
     stage=folder/"server-stage";backup=folder/"server-backup"
     if any(linked(p) for p in (root,folder,stage,backup)):
@@ -134,7 +146,7 @@ def install_staged(root, folder, report):
     changes=[];seen=set()
     for record in records:
         rel=Path(record["path"])
-        if rel in seen or not (rel==Path(dll.name) or epic_quest_path(rel)):
+        if rel in seen or not (rel==Path(dll.name) or epic_quest_path(rel) or (report.get("epic_optics") and epic_asset_path(rel))):
             raise ValueError("Unexpected or duplicate Epic repair path: "+str(rel))
         seen.add(rel)
         live=checked_path(root,rel);saved=checked_path(backup,rel);staged=checked_path(stage,rel)

@@ -1,15 +1,53 @@
 # Changelog
 
-Public releases and in-development builds are listed separately. Confirmed play-test results are separated from static validation.
+V43 is the final planned build for this development round. Confirmed play-test results are separated from static validation.
 
-## V37 — blanket optic scanning and weapon preview overhaul (in development)
+## V43 — FINAL: signed RP46 visual frame and isolated icon capture
+
+- Validates the exact RP46 physical mesh leaf and its signed forward/upright axes for disposable previews; no generic 180-degree flip or change to gameplay.
+- Saves and restores shared native camera/root capture state, including when unrelated items are rendered; only patcher-applied values that remain unchanged are restored.
+- Uses a stable cache namespace to regenerate potentially contaminated non-legacy icons while preserving existing cache files and previously confirmed legacy hashes except RP46.
+- Retains all earlier repairs, including the confirmed Ultimax gunsmith correction, signed native icon checks and preview LOD work.
+- 140 Python regression tests passed, four C# files syntax parsed, portable executable extraction/manifest verified. Actual V43 Windows SPT compilation and comprehensive live validation are separate from those checks.
+- Retires the V34 ZIP from main and publishes the V43 source, bug-report and legacy-mod request forms.
+
+## V42 — duplicate full-model identity repair
+
+- Identifies a unique full rig in duplicated-name hierarchy cases by its direct weapon-root, chamber marker and mesh evidence; rejects real ambiguity.
+- Supports exact loaded and inactive preview clones. Invalidates only newly verified affected identities, retaining other cached results.
+- User confirmed the Ultimax 100 gunsmith position fixed. The actual client build succeeded with zero errors; RP46 remained inverted and other icon framing issues were reported, addressed by V43.
+
+## V41 — verified signed native icon references
+
+- Replaces unreliable silhouette half-turns with exact model identity and signed geometry evidence; prevents inappropriate flips of items with top-mounted magazines.
+- Restricts reference measurements to the exact native pooled model branch and supports safe reevaluation when a verified reference becomes available.
+- User confirmed improved trader picture quality and corrected orientations for many weapons.
+
+## V40 — remaining weapon preview and clear magazine repairs
+
+- Adds signed orientation cues, retrying deferred preview framing and native capture geometry; prefers highest available LOD.
+- Adds narrowly scoped transparent-material recovery for verified damaged clear magazine shells, preserving available source data.
+
+## V39 — portable Windows launcher and client compile fix
+
+- Resolves V38's C# local-variable shadowing build error and exposes client compile logs.
+- Adds the portable Windows EXE and source ZIP. Private Python/Tk and Windows packages are included; first-time setup still needs applicable local dependencies.
+- User's SPT 5.0.1 batch compiled and installed the independent runtime plugin.
+
+## V38 — measured stock weapon preview frames
+
+- Reads six supplied stock rifle reference containers and validates full/simple model roots and native signed axes.
+- Adds blanket verified preview correction rather than per-weapon name lists; requests high-detail preview models while preserving actual asset geometry.
+- 112 automated regressions passed. The user's V38 runtime compile exposed a blocking C# variable-shadowing issue corrected by V39.
+
+## V37 — blanket optic scanning and weapon preview overhaul (historical development build)
 
 - Removes directory and filename assumptions for declared Epic AIO optic bundles and uses verified component graphs to select repairs, including eligible discrete scopes, magnifier hybrids and standalone collimators.
 - Adds a final two-axis orientation check for custom weapon previews and works toward matching vanilla weapon rotation axes using verified installed stock AKM and HK416 rigs.
 - Requests highest available LOD in eligible preview models, refreshes custom icon cache keys and improves bitmap filtering.
 - 105 regression tests passed. All 26 supplied legacy optic bundles were statically repaired after renaming/nesting them, including nine magnifier combinations, 16 ACOG variants and a two-mode SUSAT. Repeat runs made zero changes.
 - Client plugin compilation and in-game ADS, rotation, preview detail and icon validation remain pending. Missing source geometry and unsupported special optic component layouts cannot be guessed or reconstructed.
-- Superseded public ZIP downloads were removed from the main branch; Git history is preserved. V34 remains the public download while I test these changes.
+- Superseded public ZIP downloads were removed from the main branch; Git history is preserved. At the time, V34 remained the public download while I tested these changes.
 
 ## V36 — ACOG white ADS repair (development test build)
 
@@ -22,7 +60,7 @@ Public releases and in-development builds are listed separately. Confirmed play-
 - Adds verified two-mode magnifier camera, script and glass migration against the installed HHS-1 reference.
 - Nine supplied Epic AIO magnifier combinations passed static checks and were installed in my SPT 5.0.1 batch; runtime confirmation remains separate.
 
-## V34 — expanded optic shader compatibility (latest public build)
+## V34 — expanded optic shader compatibility (historical public build)
 
 - Adds schema-based recovery for verified legacy optical glass, holographic reticles, magnified reticles and lens materials, using locally installed stock EOTech EXPS3, XPS3 and HHS-1/G33 references.
 - Corrects validation of current G33 lens shader properties and preserves valid shaders, original textures, reticle assets, models and unrelated materials.
@@ -73,7 +111,7 @@ Public releases and in-development builds are listed separately. Confirmed play-
 - Reuses the V20 asset scan cache when fingerprints match.
 - Preserves other item-definition properties during supported category migration, with staged installation and backups.
 - Static validation: category migration tested using the EVOLYS definition and a synthetic stock reference; not a live game test.
-- **Known issue:** both EVOLYS variants still fail ADS in my testing after V21. See [issue #1](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/1).
+- **Historical issue (fixed in V28):** both EVOLYS variants still failed ADS after V21. See [issue #1](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/1).
 
 ## V20
 
