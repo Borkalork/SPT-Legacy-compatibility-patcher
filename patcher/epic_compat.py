@@ -41,7 +41,7 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
         raise ValueError("Unsafe Epic input or output folder.")
     folder = outparent / (root.name+"-EPIC-SERVER-"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     folder.mkdir(parents=True)
-    r = dict(version="0.24.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
+    r = dict(version="0.32.0", input=str(root), output=None, mode="SERVER AND QUEST STAGE" if apply else "SERVER AND QUEST CHECK",
              status="INCOMPLETE", compatibility_profile="epics-aio", counts={"dlls_changed":0,"processed":0,"changed_bundles":0},
              global_notes=[], dlls=[], bundles=[])
     def note(msg):
@@ -65,8 +65,8 @@ def run(root, shaderfile, commonfile, outparent, *, apply=False, serverdir=None,
         note("REVIEW: Only the server-code and recognized quest-schema compatibility migration is attempted. Epic's separate client shader component and in-game behavior are not verified. TCF may still display the upstream version.")
         dll = server_dll(root)
         paths = [Path(commonfile)] if commonfile and Path(commonfile).is_file() else []
-        paths.extend(candidate_paths(root, shaderfile, commonfile, serverdir, TARGETS))
-        targets = discover_targets(paths, log)
+        paths.extend(candidate_paths(root, shaderfile, commonfile, serverdir, TARGETS,log=note))
+        targets = discover_targets(paths, note)
         r["target_assemblies"] = sorted(targets)
         original = dll.read_bytes()
         from epic_bool_port import repair

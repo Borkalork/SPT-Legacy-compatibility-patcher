@@ -1,3 +1,108 @@
+V32 SPT 5.0.1 TARGET VERSION REGRESSION
+-------------------------------------
+- User V31 report: resolved correct server shortcut and found all four
+  actual SPT managed DLLs, but rejected them as 5.0.1.0 != 5.0.0.0.
+  This precise version-filter regression prevented all three mods from
+  being converted and left their original 4.x / CommonLib 3.x metadata.
+- 59 automated tests passed (52 retained + 7 new). New tests cover
+  discovery of 5.0.1.0 assemblies, rejection of wrong release families,
+  actual target precedence over old CommonLib compile references,
+  matching/missing member validation, metadata versions, and Epic bool
+  validation on 5.0.1.
+- Actual user-supplied original True North 4.0.29, WTT Armory and
+  Epic AIO server DLL input bytes were converted in memory. Source
+  fingerprints/real CommonLib 4.0.0 metadata and surface were used;
+  simulated SPT 5.0.1 API catalogs were constructed from source
+  references, with Epic's three known target bool signatures.
+  All outputs reparsed; SPT references were 5.0.1.0, SptVersion
+  ~5.0.1, CommonLib requirement ~4.0.0 (Armory ^4.0.0), original
+  GUIDs were retained in the tested identity-preserving mode, and
+  reruns yielded identical bytes. Actual Core/DI/Common/Reflection
+  member compatibility and Windows gameplay remain untested here.
+- No asset handling changes relative to V31, no third-party DLLs
+  or assets in the package. Previous material/animation tests retained.
+- Actual target API validation is not weakened or bypassed.
+
+V31 SERVER ASSEMBLY DISCOVERY REGRESSION
+---------------------------------------
+- Actual V30 user batch summary and SPT console confirm that no SPT
+  server target assemblies were verified; only WTT-ServerCommonLib
+  was found. True North and Armory failed the CommonLib-only API
+  evidence checks; Epic required its actual Core assembly. Original
+  version requirements remained unchanged because no DLL copy was made.
+- Actual True North 4.0.29 source DLL examined read-only. The same
+  CommonLib-only failure was reproduced: 5 unverified Core types,
+  33 unverified Core members, and 3 unverified Reflection references.
+  These are not proof of incompatible methods; the actual Core and
+  Reflection definitions were unavailable here.
+- User's current Explorer screenshot shows SPT.Server as a shortcut.
+  V31 reads shortcut metadata, the actual file target, .NET launcher
+  arguments and nearby local dependencies. It does not launch any
+  executable, evaluate shortcut arguments or alter the shortcut.
+- 52 Python unit tests pass (44 retained + 8 new). New tests simulate
+  a Windows shortcut, dotnet launcher with paths containing spaces,
+  adjacent and relocated actual server assemblies, stale/external
+  overrides, unavailable shortcut reader, and a compressed single-file
+  bundle with the marker outside V30's first 8 MiB scan range.
+- Actual Windows shortcut COM call and actual server startup cannot
+  be run here. Local target DLL verification and gameplay are required.
+  No compatibility guard removed. No third-party game/mod files in ZIP.
+- V30 asset modules and independent client C# code preserved.
+
+V30 CONSOLIDATED REGRESSION VALIDATION
+-------------------------------------
+- All 29 saved release ZIPs were recovered and source inventories compared.
+  All current V29 code files are present; legacy approaches superseded by
+  later versions have not been reactivated. VERSION-AUDIT.txt lists the
+  retained changes and per-release added/removed source files.
+- All 44 Python tests passed (36 existing, 8 new V30 tests). The exact
+  required Python dependencies were installed in the validation environment.
+  Python compileall passed.
+- Actual locally supplied SPT shader catalog: 539 verified shader names.
+- Actual KACPDW charging handle, SUSAT, both EVOLYS containers and X95
+  components: 58 non-null serialized texture PPtrs inspected. The stock
+  ELCAN CAB uses a stripped type tree and was not counted as parsed.
+- Actual X95 CAB rebuilt in memory: a verified stock shader reference
+  was accepted; unauthorized destination shader and a deliberately changed
+  material property were rejected.
+- Actual local ELCAN/SUSAT optic schema test: 2 discrete modes migrated,
+  4 obsolete component instances removed; original material/texture
+  objects and data preserved under V30's integrity guard.
+- Both actual EVOLYS animator controllers still detected by the V28 code.
+  LegacyHandsGate.cs and legacy_hands.py are byte-for-byte V29/V28.
+- No user/game asset files or mod DLLs are contained in this release.
+- Cannot test the actual c11-tn-4 DLL without that original DLL and its
+  installed server dependencies; no API compatibility safeguard was bypassed.
+- No Windows .NET 10/Unity runtime in this environment. Client compilation
+  and in-game testing (pink materials, ADS/bipod, audio, scopes) are still
+  required on the installed game. This is not a claim that every legacy
+  or missing shader/texture is automatically recoverable.
+
+V29 MATERIAL REGRESSION TEST / STATIC VALIDATION
+------------------------------------------------
+Actual uploaded Dec 26 log: confirmed unsupported shader placeholders
+on CompM4S_Glass, Reticle Surrogate, MK23 LAM Lens, Generic Rear Lens,
+Reticle TA44 Red, backLens and CZ Mag Transparent Parts. This does not
+establish their original shader IDs; the local scan verifies identities.
+Actual supplied SUSAT serialized material scan identified 4 optical
+materials (two OpticSight reticles, OpticLens and BackLens). KACPDW and
+EVOLYS supplied bundles were also parsed without errors. The exact native
+shader names CW FX/OpticSight, CW FX/BackLens and CW FX/OpticLens were
+verified in the provided local stock shader/ELCAN assets.
+Four evidence-merge tests passed; conflicting or unknown identities
+never select a shader. Python syntax checked. Actual supplied SPT 5.0
+interop metadata confirmed EFT.InventoryLogic.ItemExtensions.GetAllItems
+(Item) exists as a public static method. LegacyHandsGate.cs is byte-for-
+byte V28; PreviewCompat.cs differs only by its plugin version.
+The full Python integration suite and C# compilation could not be run
+in this environment (the installed Windows SDK and Python dependencies
+are not available here). The launcher compiles the DLL locally before
+installing and preserves the preceding plugin if compilation fails.
+No live SPT test, no guarantee all special materials can be recovered.
+If remaining pink models are seen, provide the fresh BepInEx log.
+V28 remains the latest game-tested version and should be retained.
+------------------------------------------------
+
 V28 VALIDATION — LEGACY HANDS LAYER COMPATIBILITY
 ================================================
 Input evidence:

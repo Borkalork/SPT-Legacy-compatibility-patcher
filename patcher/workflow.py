@@ -17,6 +17,7 @@ class Options:
     animation_filter: str = ""
     legacy_root: str | None = None
     install_review: bool = True
+    server_path: str | None = None
 
 def validate_setup(installation, mode, options):
     if not installation.mods.is_dir():
@@ -35,17 +36,17 @@ def validate_setup(installation, mode, options):
     if mode in ("full", "server"):
         from managed import discover_targets
         if "WTT-ServerCommonLib" not in discover_targets([installation.commonlib]):
-            raise SafetyError("CommonLib must be the verified 4.0.0 server assembly, not its client plugin or an older version.")
+            raise SafetyError("CommonLib must be the verified 4.0.x server assembly, not its client plugin or an older version.")
 
 def progress_summary(r):
     c=r.get("counts",{})
-    if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files"
+    if "duplicate_ids" in c:return f"{c.get('unique_ids',0):,} item IDs checked • {c['duplicate_ids']:,} duplicate IDs • {c.get('unrecognized_files',0):,} unrecognized files • {c.get('conflicting_bundle_keys',0):,} conflicting bundle keys"
     parts=[]
     for key,label in (("shader_refs","shader references"),("effect_refs","effect references"),("optic_repairs","optic script repairs"),("audio_clips","sound clips"),("animation_remaps","animation references"),("ads_controllers","ADS controllers restored"),("ads_templates","ADS templates"),("item_categories","weapon categories"),("item_categories_unresolved","unresolved weapon categories"),
                       ("remapped","animation references"),("animation_normalized","rotations"),("normalized","rotations"),
                       ("quest_fields_to_add","quest fields"),("fields_to_add","quest fields"),("dlls_changed","server DLLs"),
                       ("duplicate_ids","duplicate IDs"),("animation_unresolved","unresolved animations"),("unresolved","unresolved animations"),
-                      ("icons_checked","icon cameras checked"),("icon_repairs","preview repairs"),("review_entries","bundles needing review"),("cache_hits","cached bundles")):
+                      ("icons_checked","icon cameras checked"),("icon_repairs","preview repairs"),("material_guard_rejections","bundles kept original by integrity guard"),("texture_refs_checked","texture references checked"),("texture_dependencies_added","missing texture dependencies restored"),("review_entries","bundles needing review"),("cache_hits","cached bundles")):
         if c.get(key): parts.append(f"{c[key]:,} {label if c[key]!=1 else label.removesuffix('s')}")
     return " • ".join(parts) if parts else "No supported changes reported"
 
@@ -69,11 +70,38 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V28 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V32 — batch summary",
                "Static validation only. Review unresolved references and test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
         emit("result",row)
+    # Report actual server assembly discovery before starting any per-mod edits.
+    # Preflight is diagnostic-only; existing DLL/API guards still decide which mods are safe.
+    if mode in ("full","server"):
+        from managed import TARGETS, target_version
+        from server_bundle import candidate_paths
+        emit("phase",(0,1,"Locating actual SPT 5.0 server assemblies"))
+        notes=[]
+        def note(message):
+            notes.append(str(message));log(message)
+        targets={}
+        try:
+            hint=next((p for p in sources if eligible(p)),installation.mods)
+            paths=[installation.commonlib] if installation.commonlib else []
+            paths.extend(candidate_paths(hint,installation.shaders,installation.commonlib,options.server_path or installation.runtime,TARGETS,log=note))
+            targets,details=shared.server(paths,log)
+            for message in details:note(message)
+        except Exception as e:note("REVIEW server discovery: "+str(e))
+        missing=sorted(set(TARGETS)-set(targets))
+        identities=[n+" "+ ".".join(map(str,target_version(n,targets))) for n in sorted(targets)]
+        release= ".".join(map(str,target_version("SPTarkov.Server.Core",targets)[:3])) if "SPTarkov.Server.Core" in targets else None
+        note("Verified assembly identities: "+(", ".join(identities) or "none"))
+        if release:note("Detected installed SPT release: "+release)
+        if missing:note("Unverified assembly identities: "+", ".join(missing))
+        if missing:note("If server assemblies are not located, select SPT.Server.lnk or its actual EXE/DLL/folder in Advanced settings. Unverified server DLL changes remain blocked.")
+        diagnostic=batch/"SERVER-DEPENDENCIES.txt"
+        diagnostic.write_text("\n".join(notes)+"\n",encoding="utf-8")
+        record(dict(name="SPT server assembly discovery",status="REVIEW — SERVER ASSEMBLIES MISSING" if missing else "VERIFIED — SERVER ASSEMBLIES FOUND",summary=("SPT "+release+" • " if release else "")+"Verified "+str(len(targets))+"/"+str(len(TARGETS))+" target assemblies"+("; missing "+", ".join(missing) if missing else ""),report=str(diagnostic),plan=None,counts={"verified_server_assemblies":len(targets)}))
     # Automatic duplicate-check: only what the scanner can recognize.
     if mode in ("full","conflicts"):
         try:
@@ -106,7 +134,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
             plan=None
             if is_epic(source) and job_mode in ("full","server"):
                 r,folder=run_epic(source,installation.shaders,installation.commonlib,batch,
-                    apply=apply,serverdir=installation.runtime,log=modlog)
+                    apply=apply,serverdir=options.server_path or installation.runtime,log=modlog)
                 status=r["status"];backup=None
                 if apply and r.get("file_repairs") and status.startswith("COMPLETED"):
                     if auto_install and options.install_review and source.parent==installation.mods:
@@ -148,11 +176,11 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
                         apply=apply,local_identity=options.local_identity,do_shader=options.shader,
                         do_audio=options.audio,do_animation=options.animation,serverdir=installation.runtime,
                         legacy_root=options.legacy_root,only=set() if job_mode=="server" else None,log=modlog,progress=progress,
-                        resources_cache=shared,cache_dir=out/"V20-SCAN-CACHE",force_copy=source.parent!=installation.mods)
+                        resources_cache=shared,cache_dir=out/"V30-SCAN-CACHE",force_copy=source.parent!=installation.mods,server_path=options.server_path)
                 if apply and r["status"].startswith("COMPLETED"):
                     # Avoid reinstalling an unchanged live mod. Only discard a fresh, identical working copy.
                     c=r["counts"]
-                    if source.parent==installation.mods and not any(c.get(k,0) for k in ("changed_bundles","dlls_changed","quest_files_changed","ads_template_files_changed","item_category_files_changed")):
+                    if source.parent==installation.mods and not any(c.get(k,0) for k in ("changed_bundles","dlls_changed","quest_files_changed","ads_template_files_changed","item_category_files_changed","manifest_changed")):
                         log("No repairable changes were found; install not needed.")
                         prepared=folder/source.name
                         if prepared.is_dir() and not prepared.is_symlink() and tree_snapshot(prepared)==before and tree_snapshot(source)==before:

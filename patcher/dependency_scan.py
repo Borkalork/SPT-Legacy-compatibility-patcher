@@ -4,6 +4,7 @@ from collections import defaultdict
 from binary import Asset,Bundle,i32,q64
 from audio_port import parse
 from shaders import shader_catalog
+from bundle_guard import TEXTURE_TYPES
 
 def units(path):
     z=Bundle(path.read_bytes())
@@ -52,7 +53,7 @@ def graph_scan(entries,files,shared,log,audio=True):
             for cab,a in units(path):
                 per[cab]={'key':key,'scripts':a.scripts(),'clips':{o.pid:a.name(o) for o in a.objects if o.cls==74},
                           'objects':{o.pid:o.cls for o in a.objects if o.cls in (1,4,91,95,221)}, 'banks':set(), 'mono':[(o.pid,a.body(o)[16:28]) for o in a.objects if o.cls==114],
-                          'externals':a.externals,'has_shaders':bool(a.shaders()),'shader_catalog':{}}
+                          'externals':a.externals,'textures':{o.pid for o in a.objects if o.cls in TEXTURE_TYPES},'has_shaders':bool(a.shaders()),'shader_catalog':{}}
             if any(v['has_shaders'] for v in per.values()):
                 try:
                     cats=shader_catalog(path.read_bytes())
@@ -83,7 +84,7 @@ def graph_scan(entries,files,shared,log,audio=True):
     for key in edges:
         allowed=allowed_for(key)
         if allowed:
-            config[key]={'clips':{c:v['clips'] for c,v in allowed.items()},'objects':{c:v['objects'] for c,v in allowed.items()},'scripts':scripts_for(key),'shader_catalog':{'archive:/'+c+'/'+c:v['shader_catalog'] for c,v in allowed.items() if v['shader_catalog']}}
+            config[key]={'textures':{c:v['textures'] for c,v in allowed.items()},'clips':{c:v['clips'] for c,v in allowed.items()},'objects':{c:v['objects'] for c,v in allowed.items()},'scripts':scripts_for(key),'shader_catalog':{'archive:/'+c+'/'+c:v['shader_catalog'] for c,v in allowed.items() if v['shader_catalog']}}
         if not audio or not any(v['banks'] or 'WeaponSoundPlayer' in v['scripts'].values() for v in allowed.values()):continue
         path=files[key]
         if not path.is_file():continue

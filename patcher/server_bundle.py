@@ -28,11 +28,27 @@ def read_assemblies(path,wanted):
  """Return only wanted DLL bytes from a supported bundle manifest."""
  with Path(path).open('rb') as source:
   with mmap.mmap(source.fileno(),0,access=mmap.ACCESS_READ) as f:
-   pos=f.find(MARKER,8,min(len(f),8*1024*1024))
-   if pos<8:return {}
-   header,=struct.unpack_from('<Q',f,pos-8)
-   if not header:return {}
-   if not pos+len(MARKER)<=header<len(f)-12:raise ValueError('invalid .NET bundle header offset')
+   # The bundle marker is normally in the apphost, but large/relocated hosts
+   # and incidental signature bytes need not put the first valid marker in
+   # the first 8 MiB. Check full mapped file and validate candidate offsets.
+   start=8;headers=set();invalid=False
+   while True:
+    pos=f.find(MARKER,start)
+    if pos<0:break
+    start=pos+len(MARKER)
+    header,=struct.unpack_from('<Q',f,pos-8)
+    if not header:continue
+    if not pos+len(MARKER)<=header<len(f)-12:
+     invalid=True;continue
+    major,minor,count=struct.unpack_from('<IIi',f,header)
+    if major not in (1,2,6) or minor!=0 or not 0<=count<=100000:
+     invalid=True;continue
+    headers.add(header)
+    if len(headers)>1:raise ValueError('ambiguous .NET bundle manifests')
+   if not headers:
+    if invalid:raise ValueError('invalid or unsupported .NET bundle header')
+    return {}
+   header=next(iter(headers))
    f.seek(header);major,minor,count=unpack(f,'<IIi')
    if major not in (1,2,6) or minor!=0 or not 0<=count<=100000:raise ValueError('unsupported .NET bundle manifest version or count')
    string(f)
@@ -55,35 +71,164 @@ def read_assemblies(path,wanted):
     results[name]=raw
    return results
 
-def candidate_paths(mod,shader,common,explicit,names):
- """Search only nearby SPT Runtime folders / a user-selected server path."""
- mod=Path(mod);roots=[]
- if explicit:
-  p=Path(explicit)
-  if p.is_file():return [p]
-  if p.is_dir():roots.append(p)
-  else:raise ValueError('selected SPT server path was not found')
- else:
-  for p in mod.parents:
-   if p.name.lower()=='spt_runtime':roots.append(p);break
-  if shader:
-   p=Path(shader)
-   if len(p.parents)>3:roots.append(p.parents[3]/'SPT_Runtime')
-  if common:
-   for p in Path(common).parents:
-    if p.name.lower()=='spt_runtime':roots.append(p);break
- seen=set();files=[];wanted={n.lower()+'.dll' for n in names}
- for root in roots:
-  if not root.is_dir():continue
-  root=root.resolve()
-  if root in seen or root==Path(root.anchor):continue
-  seen.add(root)
+# Windows Explorer displays SPT.Server.lnk as "SPT.Server". Read the shortcut
+# metadata without launching it (or its arguments), then inspect the actual
+# target file/directory. No game files, registry or installed shortcuts edited.
+from functools import lru_cache
+import subprocess, json, re
+
+def linked(p):
+ return p.is_symlink() or getattr(p,"is_junction",lambda:False)()
+
+@lru_cache(maxsize=64)
+def _windows_shortcut(path,size,mtime):
+ if os.name!="nt":raise ValueError("Windows shortcut resolution requires Windows")
+ env=os.environ.copy();env["SPT_PATCHER_LINK"]=path
+ command="$ErrorActionPreference='Stop'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:SPT_PATCHER_LINK); [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); [pscustomobject]@{target=$s.TargetPath;arguments=$s.Arguments;working=$s.WorkingDirectory}|ConvertTo-Json -Compress"
+ # Use a fixed local PowerShell command and pass the path as data, not code.
+ # CreateShortcut here reads existing metadata; it does not run or save it.
+ exe=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32/WindowsPowerShell/v1.0/powershell.exe"
+ if not exe.is_file():raise ValueError("Windows PowerShell not found; select actual server EXE or DLL")
+ proc=subprocess.run([str(exe),"-NoLogo","-NoProfile","-NonInteractive","-Command",command],env=env,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=15,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+ if proc.returncode:raise ValueError("could not read Windows shortcut metadata: "+proc.stderr.strip()[:200])
+ return json.loads(proc.stdout)
+
+def shortcut_paths(path,log):
+ p=Path(path)
+ st=p.stat();data=_windows_shortcut(str(p),st.st_size,st.st_mtime_ns)
+ target=data.get("target","");working=data.get("working","")
+ args=data.get("arguments","")
+ base=Path(os.path.expandvars(working)) if working else p.parent
+ if not base.is_absolute():base=p.parent/base
+ def filepath(value):
+  value=os.path.expandvars(value.strip('"'))
+  q=Path(value)
+  return q if q.is_absolute() else base/q
+ # Arguments are never executed. Recognize only existing direct server EXE/DLL
+ # file arguments, including dotnet.exe "<server DLL>" and cmd wrappers.
+ candidates=[]
+ for val in [target,*[a or b for a,b in re.findall(r'"([^"]+)"|([^\s"]+)',args)]]:
+  if not val:continue
+  q=filepath(val)
+  if not q.is_file() or linked(q) or q.suffix.casefold() not in (".exe",".dll"):continue
+  n=q.name.casefold()
+  if n in ("dotnet.exe","cmd.exe","powershell.exe","pwsh.exe","explorer.exe","wscript.exe","cscript.exe"):continue
+  if q!=filepath(target) and not any(x in n for x in ("spt","server","tushonka","aki")):continue
+  if q not in candidates:candidates.append(q)
+ log(f"Resolved server shortcut: {p} -> {target or '(empty target)'}")
+ if candidates:
+  for q in candidates:log("Shortcut server candidate: "+str(q))
+ else:log("REVIEW shortcut target is not itself a readable server EXE/DLL; use Advanced settings to select the server directory.")
+ # Working directory is meaningful only if near the shortcut or one of the
+ # identified server targets, and never scan Windows/system/drive roots.
+ dirs=[]
+ if target:
+  wrapper=filepath(target)
+  if wrapper.is_file() and not linked(wrapper) and wrapper.suffix.casefold() in (".cmd",".bat",".ps1") and wrapper.resolve().is_relative_to(p.parent.resolve()):
+   dirs.append(wrapper.parent.resolve())
+   log("Server shortcut uses a script wrapper; inspecting its directory without executing it: "+str(wrapper))
+ if base.is_dir() and not linked(base) and base!=Path(base.anchor):
+  base=base.resolve()
+  if base.is_relative_to(p.parent.resolve()) or any(q.resolve().is_relative_to(base) for q in candidates):dirs.append(base)
+ return candidates,dirs
+
+def candidate_paths(mod,shader,common,explicit,names,log=lambda s:None):
+ """Find the real server in split/flat installs, including Windows shortcuts.
+
+ A user-selected outside directory is isolated; automatically discovered roots
+ remain bounded to the chosen installation (plus the server shortcut target).
+ """
+ wanted={n.casefold()+'.dll' for n in names}
+ roots=[];seen=set();files=[]
+ def addroot(p,depth):
+  p=Path(p)
+  if p.is_dir() and not linked(p) and p.resolve()!=Path(p.resolve().anchor):
+   k=p.resolve()
+   if (k,depth) not in roots:roots.append((k,depth))
+ def addfile(p):
+  p=Path(p)
+  if p.is_file() and not linked(p):
+   p=p.resolve()
+   if p not in files:files.append(p)
+ def serverlike(n):
+  n=n.casefold()
+  return n.endswith(".exe") and any(x in n for x in ("spt","server","tushonka","aki")) and not any(x in n for x in ("launcher","installer","patcher","updater","unins"))
+ def shortcutlike(n):
+  n=n.casefold()
+  return n.endswith(".lnk") and ("server" in n or "tushonka" in n) and not any(x in n for x in ("launcher","installer","updater"))
+ def addshortcut(p):
+  try:
+   discovered,dirs=shortcut_paths(p,log)
+   for q in discovered:
+    addfile(q);addroot(q.parent,4)
+   for q in dirs:addroot(q,3)
+  except (OSError,ValueError,subprocess.SubprocessError,json.JSONDecodeError) as e:log(f"REVIEW could not resolve shortcut {p}: {e}")
+ # Infer only from the chosen installation's mods folder and shader path.
+ runtimes=[]
+ for val in (mod,):
+  if not val:continue
+  for q in (Path(val),*Path(val).parents):
+   if q.name.casefold()=="spt_runtime":runtimes.append(q);break
+   if q.name.casefold()=="mods" and q.parent.name.casefold()=="user":
+    runtimes.append(q.parent.parent);break
+ if shader:
+  q=Path(shader)
+  if len(q.parents)>3:
+   game=q.parents[3]
+   if (game/"SPT_Runtime").is_dir():runtimes.append(game/"SPT_Runtime")
+   elif (game/"user/mods").is_dir():runtimes.append(game)
+ # Only fall back to the CommonLib location if neither the mod nor game
+ # identified its own runtime, avoiding accidental cross-install assembly mixing.
+ if not runtimes and common:
+  for q in Path(common).parents:
+   if q.name.casefold()=="spt_runtime":runtimes.append(q);break
+   if q.name.casefold()=="mods" and q.parent.name.casefold()=="user":
+    runtimes.append(q.parent.parent);break
+ installs=list(dict.fromkeys(q.resolve() for q in runtimes if q.is_dir()))
+ bases=list(dict.fromkeys(q.parent if q.name.casefold()=="spt_runtime" else q for q in installs))
+ p=Path(explicit).expanduser() if explicit else None
+ # The old Advanced UI saved the runtime directory as an explicit override.
+ # Treat a path inside this installation as an additional hint, not a reason
+ # to ignore the game root and its SPT.Server shortcut.
+ local=p is None or any(p.resolve().is_relative_to(b) for b in bases)
+ if p is not None and not p.exists():
+  if not installs:raise ValueError("selected SPT server path was not found")
+  log("REVIEW saved server path not found; checking detected installation instead: "+str(p))
+  p=None;local=True
+ if p is not None:
+  if p.is_file():
+   if p.suffix.casefold()==".lnk":addshortcut(p)
+   elif p.suffix.casefold() in (".exe",".dll"):addfile(p);addroot(p.parent,0 if not local else 4)
+   else:raise ValueError("selected server file is not an EXE, DLL or Windows shortcut")
+  elif p.is_dir():addroot(p,5)
+  else:raise ValueError("selected SPT server path is not a regular path")
+ if local:
+  for rt in installs:addroot(rt,5)
+  for base in bases:
+   # Direct game-root files and known server directories, not arbitrary
+   # game asset trees, unrelated programs, profile data, or other installs.
+   addroot(base,0)
+   try:
+    for d in base.iterdir():
+     n=d.name.casefold()
+     if d.is_dir() and not linked(d) and n not in ("spt_runtime","bepinex","user","mods") and (("server" in n or "tushonka" in n) or n in ("spt","aki","bin","runtime","publish")):
+      addroot(d,5)
+   except OSError:pass
+ excluded={"user","mods","profiles","bepinex","logs","cache","temp","backups","escapeFromTarkov_Data".casefold(),"streamingassets","spt-patcher-work","spt-patcher-backups","screenshots","database","db","node_modules"}
+ idx=0
+ # Shortcut resolution can append the actual target's directory for inspection.
+ while idx<len(roots):
+  root,limit=roots[idx];idx+=1
+  scan=(root,limit)
+  if scan in seen:continue
+  seen.add(scan);log("Searching server assemblies in "+str(root))
   for parent,dirs,fnames in os.walk(root,followlinks=False):
-   p=Path(parent);depth=len(p.relative_to(root).parts)
-   dirs[:]=[d for d in dirs if depth<3 and d.lower() not in ('user','mods','profiles','bepinex','logs','cache','temp','backups') and not (p/d).is_symlink()]
-   for n in fnames:
-    low=n.lower()
-    if low in wanted or (low.endswith('.exe') and ('spt' in low or 'server' in low) and not any(x in low for x in ('launcher','installer','patcher','updater'))):
-     file=p/n
-     if not file.is_symlink() and file.is_file() and file not in files:files.append(file)
- return sorted(files,key=lambda p:(p.suffix.lower()!='.dll',str(p).lower()))
+   here=Path(parent);depth=len(here.relative_to(root).parts)
+   dirs[:]=sorted(d for d in dirs if depth<limit and d.casefold() not in excluded and not linked(here/d))
+   for n in sorted(fnames,key=str.casefold):
+    q=here/n;low=n.casefold()
+    if not q.is_file() or linked(q):continue
+    if low in wanted or serverlike(low):addfile(q)
+    elif depth==0 and shortcutlike(low):addshortcut(q)
+ log(f"Server discovery: {len(files)} candidate file(s).")
+ return files

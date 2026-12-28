@@ -1,4 +1,4 @@
-SPT 5.0 COMPATIBILITY PATCHER — V28
+SPT 5.0 COMPATIBILITY PATCHER — V32
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
@@ -8,7 +8,7 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 1. Extract this ZIP into a new folder outside your installed mods.
 2. Double-click START-PATCHER.cmd. It reuses the private Python 3.12
    environment from earlier versions; first-time setup requires internet.
-   V28 will offer the one-time Microsoft .NET 10 SDK installation if needed.
+   V32 will offer the one-time Microsoft .NET 10 SDK installation if needed.
 3. The launcher detects your SPT installation. If it does not, Browse
    to the folder containing SPT_Runtime (or SPT_Runtime itself).
 4. Close Tarkov, SPT server and TCF. Click Repair & install all and
@@ -23,6 +23,127 @@ ONE LAUNCHER — ONE REPAIR BUTTON
 Every repair stage runs together. No mod selection or separate quest,
 audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
+
+V32 — SPT 5.0.1 TRUE NORTH / ARMORY / EPIC AIO STARTUP FIX
+----------------------------------------------------------
+The supplied V31 report found the actual SPT.Server shortcut and all
+four server DLL files but rejected each because they were AssemblyVersion
+5.0.1.0 instead of the old hardcoded 5.0.0.0. Only CommonLib was accepted.
+This caused the server DLL conversion to stop before writing files,
+leaving the old 4.x and CommonLib 3.x requirements in the installed mods.
+
+V32 accepts actual installed SPT 5.0.x assemblies and CommonLib 4.0.x.
+It validates each referenced type/member against the actual installed
+assembly and writes that assembly's exact version into the mod.
+Already-patched 5.0.0 DLLs can also be retargeted to 5.0.1.
+True North's 4.0.29 SptVersion becomes ~5.0.1 and its CommonLib requirement
+becomes ~4.0.0 on the reported installation. The original True North
+GUID and remaining dependencies (including .22 LR) are preserved.
+Armory and Epic's AIO use the same detected server version; Epic's
+special boolean-signature repair also accepts a verified 5.0.1 Core.
+No blanket API bypass or disabling of mods. If an actual target API
+is incompatible, the patcher still reports the exact missing signature.
+The preflight displays the detected SPT release and all verified DLLs.
+
+All V1–V29 active fixes remain integrated, as do V30's material
+integrity checks and V31's shortcut detection. Use the same Repair &
+install all button. No reinstall or separate launcher is required.
+59 automated tests passed. The original local True North, Armory and
+Epic DLLs passed conversion/reparse/idempotence tests with the real
+CommonLib 4.0.0 and simulated matching SPT 5.0.1 API catalogs.
+The actual Windows server DLL bytes and live launch were not available
+here; the launcher validates those files locally before installing.
+
+V31 — SPT SERVER SHORTCUT AND ASSEMBLY DISCOVERY FIX
+-------------------------------------------------
+The supplied V30 batch summary verifies only WTT-ServerCommonLib.
+True North, WTT Armory and Epic AIO cannot be converted when their
+actual SPT 5.0 server assemblies are not found. SPT's startup then
+rejects their unmodified requirements for 4.x / CommonLib 3.x.
+The supplied Explorer screenshot shows SPT.Server is a .lnk
+shortcut in the game root, rather than an actual EXE file.
+
+V31 automatically reads SPT.Server.lnk through Windows Shell
+metadata (never executes the shortcut or its arguments) and scans
+the real server target, nearby managed assemblies and working folder.
+It searches both the detected SPT_Runtime directory and the game root,
+plus known server subfolders. A saved runtime-directory setting no
+longer hides the game-root shortcut. An explicit server path outside
+the current installation stays isolated. The single-file executable
+reader finds valid .NET bundle markers past the old 8 MiB limit.
+These changes preserve all V30 texture/animation/optic/quest/etc.
+repair stages and retain the V30 static asset cache.
+
+Run START-PATCHER.cmd, then Repair & install all. The first result
+is SPT server assembly discovery. The corresponding SERVER-DEPENDENCIES.txt
+in the current BATCH folder lists resolved shortcuts, inspected server
+files and exact verified assembly identities. If needed, Advanced
+settings also allows the SPT.Server shortcut, actual server EXE,
+assembly DLL or its directory as the manual path.
+
+The actual True North original DLL reproduced the same CommonLib-only
+failure locally. The API safety check remains intact, not bypassed;
+the correct local SPT 5.0 assembly still must verify the requested
+types/members before conversion. Windows shortcut resolution and
+the user's actual server launch have not been tested on this host.
+52 automated tests passed (including 8 added discovery tests).
+
+V30 — CONSOLIDATED V1–V29 / MATERIAL AND DEPENDENCY INTEGRITY
+-------------------------------------------------------------
+V31 retains every active repair module from V1–V30.
+The earlier failed workarounds (forced ADS flags and heuristic PNG
+rotation) remain superseded by the later verified native approaches.
+
+* A final guard checks rebuilt CABs against their original versions:
+  original material properties, serialized texture objects, streamed
+  texture bytes, CAB identity/order, and allowed destination shaders.
+  If the guard rejects a bundle, the original bundle is retained and
+  the attempted edits and newly requested dependencies are discarded.
+* A texture-reference audit checks actual typed saved-map PPtrs, not
+  guessed material names. Exact unique intra-pack CAB/PID ownership can
+  restore a missing manifest dependency; ambiguous/cyclic owners and
+  unknown external stock assets are never guessed.
+* Epic AIO remains a server/quest-only WRITE profile. Its assets are
+  now read locally for additional material evidence and diagnostics,
+  never rewritten by that profile.
+* Runtime recovery recognizes previously verified roots on subsequent
+  preview passes, refreshes only affected icon hashes, logs defective
+  material slots, and refuses opaque substitution for verified special
+  shaders. Working shaders and original shared materials are retained.
+* A server folder/EXE override no longer changes the install's detected
+  runtime directory. An explicit EXE also checks adjacent expected
+  assembly DLLs. An unresolved API still blocks that mod and its exact
+  incompatibility is printed in the batch report, not bypassed.
+* Duplicate bundle keys across installed mods are reported with content
+  SHA-256 (different/missing vs byte-identical), never deleted.
+* New V30 cache; first run performs a fresh scan. Original backup and
+  one-click workflow remain unchanged.
+
+V30 is a locally tested candidate. Real legacy bundles and the full
+Python suite were tested here; Unity gameplay and local Windows C#
+compilation were not. Missing source textures or unsupported shaders
+cannot be fabricated. The previous plugin is retained if compilation
+fails. See TEST-RESULTS.txt and VERSION-AUDIT.txt.
+
+V29 — MATERIAL RECOVERY / MIXED ASSEMBLIES
+-------------------------------------------------
+V28's working legacy Hands layer, ADS, bipod, audio, quest, server,
+preview and installation logic are retained. V29 adds:
+- Original material names and verified local stock shader identities
+  collected during the existing bundle scan, including exact legacy lens,
+  optic reticle and back-lens layouts when recognized.
+- Recovery of broken materials using their proven shader identity first.
+  No opaque replacement for unknown special/transparent materials.
+- Item-tree coverage for custom attachments on otherwise vanilla weapons;
+  recovered original material identities are recognized in later previews.
+- Final scene/factory passes and versioned affected-assembly icon hashes.
+- Backup and installation in the same one-click ALL workflow.
+The first V29 run rebuilds the static asset cache once to collect evidence.
+Supported legacy assets only; missing textures, unknown shader variants and
+unavailable native shaders remain REVIEW. No game assets are distributed.
+V29 is a test build: verify icons AND the actual 3D model in game. The
+client DLL is compiled locally; this package has not been live-tested.
+Do not remove CommonLib or run separate repair tools merely to upgrade from V28. Close the game/server first.
 
 V28 — LEGACY HANDS LAYER COMPATIBILITY (ADS AND BIPOD)
 ====================================================
@@ -698,7 +819,7 @@ PERFORMANCE AND BACKUPS
 -----------------------
 Default reports / work: <SPT_Runtime>\user\SPT-Patcher-Work
 Default backups: <SPT_Runtime>\user\SPT-Patcher-Backups
-V17 uses a new V17-SCAN-CACHE, validated against source/dependency hashes
+V30 uses a new V30-SCAN-CACHE, validated against source/dependency hashes
 and repair settings, so earlier cache results do not skip the new repairs.
 The worker pool and shared catalogs from V9 remain. Mod staging can
 require 1.25x the size of a mod, plus buffers, and backups take space.

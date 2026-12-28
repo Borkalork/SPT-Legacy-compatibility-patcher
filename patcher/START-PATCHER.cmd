@@ -1,8 +1,8 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title SPT 5.0 Compatibility Patcher V28
-echo SPT 5.0 Compatibility Patcher V28
+title SPT 5.0 Compatibility Patcher V32
+echo SPT 5.0 Compatibility Patcher V32
 echo Checking local Python environment...
 set "ENV_DIR=%LOCALAPPDATA%\SPT-WTT-Patcher\venv-312"
 if exist ".venv\Scripts\python.exe" set "ENV_DIR=%CD%\.venv"

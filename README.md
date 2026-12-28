@@ -1,12 +1,14 @@
 # SPT Legacy Compatibility Patcher
 
-An independent, open-source, local compatibility patcher for legacy WTT-style mods on SPT 5.0. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
+An independent, open-source, local compatibility patcher for legacy WTT-style mods on SPT 5.0.0 and 5.0.1. It repairs supported assets and configuration files from mods you already have, using your own SPT installation and WTT CommonLib. It does not redistribute the original mods, game assets, or compiled game assemblies.
 
 ## Download
 
-**Current build: V28 (EVOLYS ADS/bipod compatibility confirmed in maintainer testing).**
+**Current build: V32 — V31 with SPT 5.0.1 compatibility.**
 
-[Download the V28 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V28.zip)
+[Download V32 — SPT 5.0.0 / 5.0.1 patcher ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-5.0-WTT-Local-Patcher-V32.zip)
+
+V32 corrects the server assembly version check that prevented V31 from patching SPT 5.0.1. It detects the installed SPT 5.0.x assembly versions and checks referenced APIs before updating legacy server mods.
 
 [Changelog](CHANGELOG.md) · [Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new/choose) · [Known issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
 
@@ -23,7 +25,7 @@ Not every mod, weapon, asset graph, game build, or mod combination is supported.
 
 ## Install and run
 
-1. Obtain a legitimate SPT 5.0 installation, compatible WTT CommonLib, and the legacy mods from their original creators.
+1. Obtain a legitimate SPT 5.0 installation, WTT CommonLib 4.0.x, and the legacy mods from their original creators.
 2. Install those mods in your SPT instance according to their original instructions.
 3. Download and extract the patcher ZIP into a separate folder, **outside the live mods directory**.
 4. Close Tarkov, the SPT server, and TCF.
@@ -38,6 +40,7 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 
 | Area | Status |
 | --- | --- |
+| SPT 5.0.1 server assemblies | All 5 target assemblies verified and supported mods installed in a maintainer batch run (including True North, Armory, and Epic AIO); live gameplay remains unverified for this build |
 | WTT SUSAT scope | Confirmed working in a maintainer play test after V20 |
 | Trader and gunsmith preview orientation | Improved in maintainer testing; some models may still need review |
 | Original firing audio / animations | Supported repair stages; not verified across every weapon |
@@ -46,17 +49,19 @@ Use a clean backup or the launcher's available restore mechanisms if a repair ma
 
 ## Source and development
 
-The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The source and ZIP are the V28 build that the maintainer compiled, installed, and tested. The installer compiles the independent client plugin against the local SPT installation.
+The launcher source is in [patcher/](patcher/). Run `patcher/START-PATCHER.cmd` on Windows to use the source copy. The source and ZIP are the V32 build, which retains V31's repairs and adds the detected SPT 5.0.1 server version fix. The installer compiles the independent client plugin against the local SPT installation.
 
 Read [the detailed launcher instructions](patcher/README.txt), [validation results](patcher/TEST-RESULTS.txt), and [contribution guide](CONTRIBUTING.md).
 
 Static smoke tests:
 ```sh
-python -m compileall -q patcher
+cd patcher
+python -m pip install -r requirements.txt
+python -m compileall -q .
 python -m unittest discover -s tests -v
 ```
 
-These tests do not launch Unity or establish live compatibility with SPT. V28's Windows build and the EVOLYS repair were separately confirmed in the maintainer's installation. Other mod combinations and game builds are not guaranteed.
+All 59 automated tests passed during V32 packaging. A subsequent SPT 5.0.1 maintainer batch report confirmed successful installation of the supported mods and compilation of the runtime plugin. These checks do not establish full in-game compatibility. V28's EVOLYS repair was separately confirmed in the maintainer's installation.
 
 ## License and attribution
 

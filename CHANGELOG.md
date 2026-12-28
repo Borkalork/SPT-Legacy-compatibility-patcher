@@ -2,7 +2,21 @@
 
 Changes are listed by released patcher build. Confirmed play-test results are separated from static validation.
 
-## V28 — current build
+## V32 — SPT 5.0.1 compatibility (current build)
+
+- Includes V31's server discovery fixes and all active earlier repairs.
+- Accepts verified SPT 5.0.x server assemblies, including 5.0.1.0, and CommonLib 4.0.x rather than requiring the exact 5.0.0.0 build.
+- Retargets managed references and supported version metadata to the actual installed assemblies; retains API validation and original dependencies.
+- Applies the same installed-version checks to True North, WTT Armory and Epic AIO's recognized server-code migration.
+- 59 automated tests passed. A maintainer's SPT 5.0.1 batch verified all five dependency assemblies, installed the supported mods, and compiled the runtime compatibility plugin. Full live gameplay on V32 has not yet been confirmed.
+
+## V29–V31
+
+- Improved material evidence, shader and texture-reference recovery, dependency integrity, and mixed-assembly previews.
+- Added local server discovery through Windows shortcuts and actual nearby server DLLs, plus improved single-file manifest handling.
+- Preserved earlier audio, animation, ADS, optic, item category, quest, preview and backup capabilities.
+
+## V28
 
 - Identifies legacy controllers with an empty Base Layer and a populated Hands layer.
 - Corrects the shared native idle-state query for ADS and bipod deployment only on the verified SPT 5.0 build and matching legacy controllers. Preserves original state names, clips, restrictions, and layer order.

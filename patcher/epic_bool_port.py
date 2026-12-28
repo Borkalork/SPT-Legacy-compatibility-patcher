@@ -8,7 +8,7 @@ from hashlib import sha256
 import struct
 import dnfile
 from dncil.cil.body.reader import read_method_body_from_bytes
-from managed import rows, sig, scope, fullname, surface, version, TARGETS
+from managed import rows, sig, scope, fullname, surface, version, supported_target_version
 
 ORIGINAL_SHA256 = "ebe7546b08620fd8b8a875497084f9e463b2931be88beeb68eda640cb5cf2f19"
 CORE = "SPTarkov.Server.Core"
@@ -79,7 +79,7 @@ def _replace_blob(pe, out, refs, ix, encoded):
 def _check_target(targets):
     dst=targets.get(CORE)
     if dst is None:raise ValueError("Epic boolean migration requires the actual SPT 5.0 Core assembly")
-    if version(rows(dst,"Assembly")[0])!=TARGETS[CORE]:
+    if not supported_target_version(CORE,version(rows(dst,"Assembly")[0])):
         raise ValueError("Epic boolean migration requires SPT 5.0 Core")
     _,members=surface(dst)
     missing=[]

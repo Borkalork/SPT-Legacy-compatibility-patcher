@@ -17,6 +17,11 @@ namespace SptWttPreviewCompat
         private static readonly HashSet<string> Prefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> BundleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> Ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> SourceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string,string> VerifiedShaders = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<int,Material> Observed = new Dictionary<int,Material>();
+        private static readonly Dictionary<int,GameObject> VerifiedRoots = new Dictionary<int,GameObject>();
+        private static readonly Dictionary<int,GameObject> Assemblies = new Dictionary<int,GameObject>();
         private static readonly HashSet<string> Seen = new HashSet<string>();
         private static readonly Dictionary<int,Material> Originals = new Dictionary<int,Material>();
         private static readonly Dictionary<int,Material> Copies = new Dictionary<int,Material>();
@@ -36,6 +41,12 @@ namespace SptWttPreviewCompat
                 foreach(string line in File.ReadAllLines(Path.Combine(dir,"targets.tsv")))
                 {
                     var f=line.Split('\t');
+                    if(f.Length==3 && f[0]=="R" && !string.IsNullOrWhiteSpace(f[1]))
+                    {
+                        SourceNames.Add(f[1]);
+                        if(!string.IsNullOrWhiteSpace(f[2]))VerifiedShaders[f[1]]=f[2];
+                        continue;
+                    }
                     if(f.Length!=2)continue;
                     if(f[0]=="P" && f[1].Length>=5)Prefabs.Add(f[1]);
                     if(f[0]=="S" && f[1].Length==24)Ids.Add(f[1]);
@@ -57,17 +68,17 @@ namespace SptWttPreviewCompat
                     var hashType=AccessTools.TypeByName("IconsHash");
                     var hash=hashType==null?null:AccessTools.Method(hashType,"GetItemHash",new Type[]{typeof(Item)});
                     if(hash!=null && hash.ReturnType==typeof(int))
-                        Hooks.Patch(hash,postfix:Hook("HashPostfix"));
+                        Hooks.Patch(hash,postfix:Hook("HashPostfix",Priority.Last));
                     else Log.LogWarning("MATERIAL REVIEW icon hash hook unavailable");
                 }catch(Exception e){Log.LogWarning("MATERIAL REVIEW icon hash hook: "+e.Message);}
-                Log.LogInfo("MATERIAL targets: "+Prefabs.Count+" exact prefab names; "+Ids.Count+" custom item IDs; "+BundleKeys.Count+" exact bundle keys. Runtime copies only.");
+                Log.LogInfo("MATERIAL targets: "+Prefabs.Count+" exact prefab names; "+Ids.Count+" custom item IDs; "+BundleKeys.Count+" exact bundle keys; "+SourceNames.Count+" original material names; "+VerifiedShaders.Count+" verified shader identities. Runtime copies only.");
             }
             catch(Exception e){Log.LogWarning("MATERIAL REVIEW initialization: "+e.Message);}
         }
 
-        private static HarmonyMethod Hook(string name)
+        private static HarmonyMethod Hook(string name,int priority=Priority.First)
         {
-            return new HarmonyMethod(AccessTools.Method(typeof(MaterialCompat),name)){priority=Priority.First};
+            return new HarmonyMethod(AccessTools.Method(typeof(MaterialCompat),name)){priority=priority};
         }
         private static void PatchScene(Type type,string name,int count)
         {
@@ -83,7 +94,7 @@ namespace SptWttPreviewCompat
                     found=m;
                 }
                 if(found==null)throw new InvalidOperationException("signature unavailable");
-                Hooks.Patch(found,prefix:Hook("ScenePrefix"));
+                Hooks.Patch(found,prefix:Hook("ScenePrefix"),postfix:Hook("ScenePostfix",Priority.Last));
                 Log.LogInfo("MATERIAL hook: "+type.Name+"."+name);
             }catch(Exception e){Log.LogWarning("MATERIAL REVIEW "+name+": "+e.Message);}
         }
@@ -91,9 +102,13 @@ namespace SptWttPreviewCompat
         {
             Repair(__0,false);
         }
+        private static void ScenePostfix(GameObject __0)
+        {
+            Repair(__0,false);
+        }
         private static void HashPostfix(Item item,ref int __result)
         {
-            try{if(ItemTarget(item))__result^=unchecked((int)0x6A25025D);}
+            try{if(ContainsTarget(item))__result^=unchecked((int)0x6A30030D);}
             catch(Exception e){Once("hash","MATERIAL REVIEW hash: "+e.Message);}
         }
         private static bool ResourceTarget(EFT.ResourceKey key)
@@ -106,6 +121,27 @@ namespace SptWttPreviewCompat
         {
             try{return item!=null && (Ids.Contains((string)item.TemplateId)||ResourceTarget(item.Prefab));}
             catch{return false;}
+        }
+        // Slot trees cover assembled equipment, including an otherwise vanilla
+        // receiver with a custom scope, magazine or handguard.
+        private static bool ContainsTarget(Item item)
+        {
+            if(ItemTarget(item))return true;
+            try
+            {
+                if(item==null)return false;
+                // This exact public static method is present in the supplied
+                // client metadata; no casts to private or obfuscated item types.
+                var children=EFT.InventoryLogic.ItemExtensions.GetAllItems(item);
+                if(children==null)return false;
+                var iterator=children.GetEnumerator();
+                if(iterator==null)return false;
+                int visited=0;
+                while(visited++<512 && iterator.MoveNext())
+                    if(ItemTarget(iterator.Current))return true;
+            }
+            catch(Exception e){Once("slot-tree","MATERIAL REVIEW attachment traversal: "+e.Message);}
+            return false;
         }
         // Exact signatures verified against the supplied SPT 5.0 Assembly-CSharp
         // metadata. The synchronous pool/resource methods also cover async paths
@@ -130,7 +166,7 @@ namespace SptWttPreviewCompat
                         (m.Name=="CreateCleanLootPrefab"||m.Name=="CreateLootPrefab") && p.Length==3) && p[0].ParameterType==typeof(Item))
                         hook="ItemPostfix";
                     if(hook==null)continue;
-                    Hooks.Patch(m,postfix:Hook(hook));
+                    Hooks.Patch(m,postfix:Hook(hook,Priority.Last));
                     Log.LogInfo("MATERIAL factory hook: "+m.Name+"/"+p.Length);
                 }
                 catch(Exception e){Log.LogWarning("MATERIAL REVIEW factory "+m.Name+": "+e.Message);}
@@ -141,7 +177,14 @@ namespace SptWttPreviewCompat
         private static void InstantiatePostfix(EFT.ResourceKey __1,GameObject __result)
         { if(ResourceTarget(__1))Repair(__result,true); }
         private static void ItemPostfix(Item __0,GameObject __result)
-        { if(ItemTarget(__0))Repair(__result,true); }
+        {
+            if(!__result)return;
+            if(ItemTarget(__0)){Repair(__result,true);return;}
+            if(!ContainsTarget(__0))return;
+            if(Assemblies.Count>=2048)Assemblies.Clear();
+            Assemblies[__result.GetInstanceID()]=__result;
+            Repair(__result,false,true);
+        }
         private static string Clean(string n)
         {
             if(string.IsNullOrEmpty(n))return "";
@@ -159,31 +202,60 @@ namespace SptWttPreviewCompat
             }
             return false;
         }
-        internal static void Repair(GameObject root,bool verifiedItem)
+        private static string SourceName(string n)
+        {
+            n=Clean(n);
+            const string suffix="(Instance)";
+            while(n.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))n=n.Substring(0,n.Length-suffix.Length).TrimEnd();
+            return n;
+        }
+        private static bool PreviouslyObserved(Material m)
+        {
+            if(!m)return false;
+            return Observed.TryGetValue(m.GetInstanceID(),out Material original) && original==m;
+        }
+        internal static void Repair(GameObject root,bool verifiedItem,bool customAssembly=false)
         {
             if(!root)return;
             try
             {
+                int rootId=root.GetInstanceID();
+                if(verifiedItem)
+                {
+                    if(VerifiedRoots.Count>=4096)VerifiedRoots.Clear();
+                    VerifiedRoots[rootId]=root;
+                }
+                else if(VerifiedRoots.TryGetValue(rootId,out GameObject verified) && verified==root)
+                    verifiedItem=true;
+                if(!customAssembly && Assemblies.TryGetValue(rootId,out GameObject known) && known==root)
+                    customAssembly=true;
                 int defects=0,repairs=0;
                 foreach(Renderer r in root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if(!r || (!verifiedItem && !Matched(r.transform,root.transform)))continue;
+                    if(!r)continue;
+                    bool targetRenderer=verifiedItem || Matched(r.transform,root.transform);
                     var mats=r.sharedMaterials;
                     if(mats==null)continue;
                     bool changed=false;
                     for(int i=0;i<mats.Length;i++)
                     {
                         var mat=mats[i];
+                        if(!mat && !targetRenderer)continue;
                         if(!mat){defects++;Once("null:"+root.name+":"+r.name+":"+i,"MATERIAL REVIEW "+root.name+" / "+r.name+": missing original material slot "+i);continue;}
+                        if(!targetRenderer && !PreviouslyObserved(mat) && !(customAssembly && SourceNames.Contains(SourceName(mat.name))))continue;
                         string shaderName;
                         if(!Broken(mat,out shaderName))continue;
+                        Once("defect:"+root.name+":"+r.name+":"+mat.name+":"+i,
+                            "MATERIAL DEFECT "+root.name+" / "+r.name+" / slot "+i+" / "+mat.name+" | shader="+shaderName);
                         defects++;
+                        if(Observed.Count<8192)Observed[mat.GetInstanceID()]=mat;
                         Material replacement=Recover(mat,shaderName);
                         if(replacement){mats[i]=replacement;changed=true;repairs++;}
                     }
                     if(changed)r.sharedMaterials=mats;
                 }
                 if(verifiedItem && defects==0)Once("checked:"+root.name,"MATERIAL CHECKED "+root.name+": no unsupported shader detected.");
+                if(customAssembly && repairs>0)Once("assembly:"+root.name,"MATERIAL REPAIRED assembled item "+root.name+": "+repairs+" attachment material slots recovered.");
                 if(defects>0)Once("root:"+root.name+":"+defects+":"+repairs,
                     "MATERIAL "+(repairs==defects?"REPAIRED":"REVIEW")+" "+root.name+": "+repairs+"/"+defects+" failed renderer material slots recovered.");
             }
@@ -238,20 +310,59 @@ namespace SptWttPreviewCompat
             }
             catch{return false;}
         }
+        private static Material RecoverExact(Material original,string label,int id)
+        {
+            if(!VerifiedShaders.TryGetValue(SourceName(original.name),out string shaderName))return null;
+            Material copy=null;
+            try
+            {
+                Shader shader=Shader.Find(shaderName);
+                if(!shader || !shader.isSupported)return null;
+                copy=new Material(original);
+                copy.shader=shader;
+                // These roles have verified native shader layouts. Do not convert a
+                // missing/malformed reticle to an opaque or fabricated texture.
+                if(shaderName=="CW FX/OpticSight" &&
+                    (!copy.HasProperty("_MarkLightness") || !TextureFor(copy,new[]{"_MarkTex"})))return null;
+                if(shaderName=="CW FX/OpticLens" &&
+                    (!copy.HasProperty("_FresPow") || !copy.HasProperty("_SpecPower")))return null;
+                if(shaderName=="CW FX/BackLens" && !copy.HasProperty("_Offset"))return null;
+                if(Broken(copy,out _))return null;
+                if(!Protected(shaderName) && !Protected(label) && IsOpaque(copy) && copy.HasProperty("_MainTex") &&
+                   !TextureFor(copy,Albedo))
+                {
+                    Once("exact-texture:"+label,"MATERIAL REVIEW verified shader has no recoverable original albedo: "+label);
+                    return null;
+                }
+                copy.name=original.name+" [SPT legacy material]";
+                Originals[id]=original;Copies[id]=copy;
+                Once("exact:"+label,"MATERIAL REPAIRED verified shader "+label+" => "+shaderName);
+                var result=copy;copy=null;return result;
+            }
+            catch(Exception e){Once("exacterror:"+label,"MATERIAL REVIEW verified shader "+label+": "+e.Message);return null;}
+            finally{if(copy)UnityEngine.Object.Destroy(copy);}
+        }
         private static Material Recover(Material original,string name)
         {
             int id=original.GetInstanceID();
             if(Copies.TryGetValue(id,out var existing) && Originals.TryGetValue(id,out var prior) && prior==original && existing)return existing;
             string label=original.name+" | "+name;
-            // An error shader may hide its serialized properties. Check again
-            // after switching a clone, never change the source shared material.
-            if(Protected(label)||!IsOpaque(original) || (label.IndexOf("masked",StringComparison.OrdinalIgnoreCase)>=0 && name.IndexOf("/Opaque/",StringComparison.OrdinalIgnoreCase)<0))
-            {
-                Once("skip:"+label,"MATERIAL REVIEW special/translucent material preserved: "+label);return null;
-            }
             if(Copies.Count>=4096)
             {
-                Once("limit","MATERIAL REVIEW copy limit reached; additional materials left unchanged.");return null;
+                var stale=new List<int>();
+                foreach(var pair in Copies)
+                    if(!pair.Value || !Originals.TryGetValue(pair.Key,out Material source) || !source)stale.Add(pair.Key);
+                foreach(int key in stale){Copies.Remove(key);Originals.Remove(key);}
+                if(Copies.Count>=4096)
+                {Once("limit","MATERIAL REVIEW copy limit reached; additional materials left unchanged.");return null;}
+            }
+            Material exact=RecoverExact(original,label,id);
+            if(exact)return exact;
+            // An error shader may hide its serialized properties. Check again
+            // after switching a clone, never change the source shared material.
+            if((VerifiedShaders.TryGetValue(SourceName(original.name),out string expected) && Protected(expected))||Protected(label)||!IsOpaque(original) || (label.IndexOf("masked",StringComparison.OrdinalIgnoreCase)>=0 && name.IndexOf("/Opaque/",StringComparison.OrdinalIgnoreCase)<0))
+            {
+                Once("skip:"+label,"MATERIAL REVIEW special/translucent material preserved: "+label);return null;
             }
             var baseTex=TextureFor(original,Albedo);
             var normal=TextureFor(original,Normals);

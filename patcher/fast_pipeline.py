@@ -6,13 +6,15 @@ from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from binary import Asset,Bundle
 from ads_port import patch as ads_patch
-from shaders import Shaders,shader_catalog,patch as shader_patch
+from shaders import Shaders,shader_catalog,full_names,patch as shader_patch
 from audio_port import patch as audio_patch
 from animation_tools import patch_bundle as animation_patch,target_catalog,stock_state_catalog,SHARED,game_root
 from managed import discover_targets
 from icon_port import patch as icon_patch,stock_catalog as icon_catalog,STOCK_PATHS
 from preview_schema import catalog as schema_catalog,migrate as schema_migrate,align_script_metadata as schema_align
 from runtime_targets import collect as collect_runtime_targets
+from material_evidence import collect as collect_material_evidence
+from bundle_guard import audit_materials, texture_index, validate as validate_bundle_materials
 from optic_port import catalog as optic_catalog,patch as optic_patch,SCOPE_PATHS
 from optic_migrate import gather_stock as optic_migration_catalog,migrate as optic_migrate
 from effect_refs import catalog as effect_catalog,patch as effect_patch,EFFECT_PATHS
@@ -165,7 +167,7 @@ def bundle_job(job,config=None):
   entry=cached.get("entry")
   if isinstance(entry,dict) and entry.get("key")==key and entry.get("status") in ("unchanged","skipped") and not any(entry.get(n,0) for n in ("shader_count","audio_count","animation_remaps","animation_normalized","ads_controllers","icon_repairs","effect_count","optic_count")) and not entry.get("add_shader") and not entry.get("add_dependencies"):
    return dict(entry),None,cached,True
- preview_targets=[];notes=[];ns=na=ar=an=au=ic=ik=fx=op=ads=0;has_controller=False;ads_dormant=False;status="unchanged";add=False;extra_deps=set()
+ preview_targets=[];material_evidence=[];notes=[];texture_owners=[];texture_external_refs=[];texture_refs_checked=0;guard_rejected=False;ns=na=ar=an=au=ic=ik=fx=op=ads=0;has_controller=False;ads_dormant=False;status="unchanged";add=False;extra_deps=set()
  result=blob;safe_cache=True;graph=cfg.get("graph",{}).get(key,{})
  try:
   z=Bundle(blob)
@@ -185,6 +187,7 @@ def bundle_job(job,config=None):
      except Exception as e:notes.append("REVIEW runtime preview identity: "+str(e))
     edits={};new_external=None
     has_controller|=any(o.cls==91 for o in a.objects)
+    engine=None
     if cfg["shader"]:
      try:
       engine=copy.copy(cfg["shader"])
@@ -192,6 +195,11 @@ def bundle_job(job,config=None):
       se={};count,new_external=shader_patch(a,blob,engine,se,notes);edits.update(se);ns+=count
       if count:added_shader=True
      except Exception as e:notes.append("REVIEW shader patch skipped: "+str(e));new_external=None;safe_cache=False
+    try:
+     material_evidence.extend(collect_material_evidence(a,engine,edits,full_names(blob) if engine and a.shaders() else None))
+     texture_refs_checked+=audit_materials(a,name,graph,notes)
+     owned,refs=texture_index(a,name);texture_owners.extend(owned);texture_external_refs.extend(refs)
+    except Exception as e:notes.append("REVIEW material evidence: "+str(e));safe_cache=False
     if cfg["audio"]:
      ae={}
      try:
@@ -278,7 +286,17 @@ def bundle_job(job,config=None):
    if cfg["apply"] and ads:result=converted;status="rebuilt and validated"
    elif ads:status="conversion available"
   except Exception as e:notes.append("REVIEW ADS controller pass skipped: "+str(e));safe_cache=False
- entry=dict(key=key,status=status,ads_controllers=ads,ads_dormant=ads_dormant and len(preview_targets)==1 and bool(preview_targets[0].get("has_aim_marker")),preview_targets=preview_targets,shader_count=ns,audio_count=na,effect_count=fx,optic_count=op,animation_remaps=ar,animation_normalized=an,animation_unresolved=au,icon_repairs=ic,icons_checked=ik,notes=notes,add_shader=add,add_dependencies=sorted(extra_deps))
+ if cfg["apply"] and result!=blob:
+  try:
+   mat_total,tex_total=validate_bundle_materials(blob,result,cfg)
+   notes.append(f"INTEGRITY VERIFIED: {mat_total} original materials and {tex_total} texture objects preserved in changed CABs.")
+  except Exception as e:
+   notes.append("REVIEW MATERIAL INTEGRITY REJECTED; retained original entire bundle: "+str(e))
+   status="skipped safely";guard_rejected=True;safe_cache=False
+   result=blob;ns=na=ar=an=ic=fx=op=ads=0;add=False;extra_deps.clear()
+   # Evidence gathered from rejected edits must not authorize runtime shaders.
+   material_evidence=[];preview_targets=[];ads_dormant=False
+ entry=dict(texture_owners=texture_owners,texture_external_refs=texture_external_refs,texture_refs_checked=texture_refs_checked,material_guard_rejected=guard_rejected,key=key,status=status,ads_controllers=ads,ads_dormant=ads_dormant and len(preview_targets)==1 and bool(preview_targets[0].get("has_aim_marker")),preview_targets=preview_targets,material_evidence=material_evidence,shader_count=ns,audio_count=na,effect_count=fx,optic_count=op,animation_remaps=ar,animation_normalized=an,animation_unresolved=au,icon_repairs=ic,icons_checked=ik,notes=notes,add_shader=add,add_dependencies=sorted(extra_deps))
  staged=None
  if cfg["apply"] and result!=blob:
   staged=Path(cfg["overlay"])/key;atomic(staged,result)

@@ -1,4 +1,4 @@
-"""SPT 5.0 WTT Patcher V28 — guided desktop launcher."""
+"""SPT 5.0 WTT Patcher V32 — guided desktop launcher."""
 from __future__ import annotations
 import json
 import os
@@ -87,7 +87,7 @@ class Launcher:
         return outer,inner
 
     def build(self):
-        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V28")
+        r=self.root;r.title("SPT 5.0 Compatibility Patcher • V32")
         r.configure(bg=BG)
         w=min(1180,r.winfo_screenwidth()-35);h=min(890,r.winfo_screenheight()-80)
         r.geometry(f"{max(w,860)}x{max(h,650)}")
@@ -99,7 +99,7 @@ class Launcher:
         left=tk.Frame(header,bg=NAVY);left.pack(side="left",fill="x",expand=True)
         tk.Label(left,text="SPT Compatibility Patcher",bg=NAVY,fg="white",font=(FONT,20,"bold")).pack(anchor="w")
         tk.Label(left,text="SPT 5.0  /  WTT and supported mod packs",bg=NAVY,fg="#B8CBD7",font=(FONT,10)).pack(anchor="w",pady=(2,0))
-        tk.Label(header,text="V28",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
+        tk.Label(header,text="V32",bg="#254760",fg="#EAF5F8",font=(FONT,11,"bold"),padx=11,pady=7).pack(side="right")
         body=ttk.Frame(r,padding=(16,12,16,10));body.pack(fill="both",expand=True)
 
         box,setup=self.card(body,10);box.pack(fill="x",pady=(0,10))
@@ -278,9 +278,15 @@ class Launcher:
     def set_installation(self,i,restore_settings=False):
         old=self.installation
         if restore_settings and self.config.get("mods")==str(i.mods):
-            o={k:Path(self.config[k]) for k in ("shaders","commonlib","runtime") if self.config.get(k)}
+            o={k:Path(self.config[k]) for k in ("shaders","commonlib") if self.config.get(k)}
             o={k:v for k,v in o.items() if v.exists()}
             i=replace(i,**o)
+            # Older launcher versions stored a server EXE in the runtime field.
+            legacy=self.config.get("runtime")
+            if legacy and Path(legacy).exists() and Path(legacy)!=i.runtime and not self.options.server_path:
+                self.options.server_path=legacy
+        elif self.config.get("mods")!=str(i.mods):
+            self.options.server_path=None
         self.installation=i;self.path.set(str(i.root))
         self.work.set(self.config.get("work") if restore_settings and self.config.get("mods")==str(i.mods) and self.config.get("work") else str(i.work))
         self.mods={str(p):(p,info,False) for p,info in installed_mods(i)}
@@ -432,7 +438,7 @@ class Launcher:
         frm=ttk.Frame(win,padding=16);frm.pack(fill="both",expand=True);frm.columnconfigure(1,weight=1)
         ttk.Label(frm,text="Detected paths and repair options",font=(FONT,15,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,14))
         fields=[("Game shaders",str(i.shaders or ""),False),("CommonLib server DLL",str(i.commonlib or ""),False),
-                ("SPT server folder / EXE",str(i.runtime),True),("Work and report folder",self.work.get(),True),
+                ("SPT server folder / EXE / shortcut",self.options.server_path or str(i.runtime),True),("Work and report folder",self.work.get(),True),
                 ("Old game assets (optional)",self.options.legacy_root or "",True)]
         vs=[]
         for n,(label,value,isdir) in enumerate(fields,1):
@@ -440,7 +446,10 @@ class Launcher:
             ttk.Label(frm,text=label).grid(row=n,column=0,sticky="w",pady=4)
             ttk.Entry(frm,textvariable=v).grid(row=n,column=1,sticky="ew",padx=8)
             def pick(v=v,isdir=isdir,label=label):
-                p=filedialog.askdirectory(title=label,parent=win) if isdir else filedialog.askopenfilename(title=label,parent=win)
+                if label=="SPT server folder / EXE / shortcut":
+                    use_file=messagebox.askyesno("Server path","Select the SPT.Server shortcut, EXE or DLL? Choose No to browse for the server directory.",parent=win)
+                    p=filedialog.askopenfilename(title=label,parent=win,filetypes=[("Server files","*.lnk *.exe *.dll"),("Windows shortcut","*.lnk"),("Windows executable","*.exe"),("Managed library","*.dll"),("All files","*.*")]) if use_file else filedialog.askdirectory(title=label,parent=win)
+                else:p=filedialog.askdirectory(title=label,parent=win) if isdir else filedialog.askopenfilename(title=label,parent=win)
                 if p:v.set(p)
             ttk.Button(frm,text="Browse…",command=pick).grid(row=n,column=2)
         identity=tk.BooleanVar(value=self.options.local_identity)
@@ -450,8 +459,8 @@ class Launcher:
             x=[v.get().strip() for v in vs]
             if not x[2] or not Path(x[2]).exists() or not x[3]:
                 messagebox.showerror("Settings","Server path and work folder are required.",parent=win);return
-            self.installation=replace(i,shaders=resolved(x[0]) if x[0] else None,commonlib=resolved(x[1]) if x[1] else None,runtime=resolved(x[2]))
-            self.work.set(x[3]);self.options=Options(local_identity=identity.get(),legacy_root=x[4] or None)
+            self.installation=replace(i,shaders=resolved(x[0]) if x[0] else None,commonlib=resolved(x[1]) if x[1] else None)
+            self.work.set(x[3]);self.options=Options(local_identity=identity.get(),legacy_root=x[4] or None,server_path=x[2])
             self.status.set(f"Game assets: {'found' if self.installation.shaders and self.installation.shaders.is_file() else 'missing'}     •     CommonLib: {'found' if self.installation.commonlib and self.installation.commonlib.is_file() else 'missing'}     •     {len(self.mods)} supported mod(s)")
             self.remember();win.destroy()
         ttk.Button(frm,text="Save settings",style="Accent.TButton",command=save).grid(row=13,column=2,sticky="e",pady=(8,0))

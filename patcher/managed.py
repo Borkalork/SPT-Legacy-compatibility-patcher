@@ -6,6 +6,10 @@ import dnfile
 from server_bundle import read_assemblies
 from dncil.cil.body.reader import read_method_body_from_bytes
 TARGETS={'SPTarkov.Server.Core':(5,0,0,0),'SPTarkov.Common':(5,0,0,0),'SPTarkov.DI':(5,0,0,0),'SPTarkov.Reflection':(5,0,0,0),'WTT-ServerCommonLib':(4,0,0,0)}
+# TARGETS defines supported major/minor families and names, not a fixed
+# AssemblyVersion. SPT 5.0.1 uses 5.0.1.0 in all four server DLLs.
+def supported_target_version(name,v):
+ return name in TARGETS and len(v)==4 and tuple(v[:2])==TARGETS[name][:2]
 def rows(pe,t):return getattr(pe.net.mdtables,t).rows if getattr(pe.net.mdtables,t,None) else []
 def version(r):return tuple(getattr(r,f) for f in ['MajorVersion','MinorVersion','BuildNumber','RevisionNumber'])
 def scope(r):
@@ -96,8 +100,18 @@ def used_refs(pe,assembly):
     if scope(tr)==assembly:members[fullname(tr)].add((str(m.Name),sig(pe,m)))
    except Exception:pass
  return types,members
+def target_version(name,targets,common=None):
+ if name in targets:
+  v=version(rows(targets[name],'Assembly')[0])
+ elif common is not None and name.startswith('SPTarkov.'):
+  rr=next((r for r in rows(common,'AssemblyRef') if str(r.Name)==name),None)
+  if rr is None:raise ValueError('no verified local target '+name)
+  v=version(rr)
+ else:raise ValueError('target dependency DLL not found: '+name)
+ if not supported_target_version(name,v):raise ValueError(f'{name} unsupported target version {v}; expected {TARGETS[name][0]}.{TARGETS[name][1]}.x')
+ return v
 def api_check(src,ref,targets,common):
- name=str(ref.Name);want=TARGETS[name];st,sm=used_refs(src,name)
+ name=str(ref.Name);want=target_version(name,targets,common);st,sm=used_refs(src,name)
  if name in targets:
   dst=targets[name];v=version(rows(dst,'Assembly')[0])
   if v!=want:raise ValueError(f'{name} target version {v}, expected {want}')
@@ -142,10 +156,18 @@ def us_patch(pe,out,index,old,new):
  pos+=sz;b=old.encode('utf-16-le')
  if out[pos:pos+len(b)]!=b:raise ValueError('user string offset mismatch')
  out[pos:pos+len(b)]=new.encode('utf-16-le')
-def semver(old,major):
- m=re.fullmatch(r'([~^]?)(\d)\.(\d)\.(\d)',old)
+def semver(old,target):
+ # Preserve original range operator and same-size metadata. A ranged 5.0.0
+ # is valid across the 5.0 patch line; exact versions follow the installed patch.
+ m=re.fullmatch(r'([~^]?)(\d+)\.(\d+)\.(\d+)',old)
  if not m:return None
- return m.group(1)+str(major)+'.0.0'
+ prefix=m.group(1)
+ new=prefix+'.'.join(map(str,target[:3]))
+ if len(new)==len(old):return new
+ if prefix:
+  new=prefix+f'{target[0]}.{target[1]}.0'
+  if len(new)==len(old):return new
+ return None
 def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None):
  data=Path(path).read_bytes() if source_data is None else source_data;pe=dnfile.dnPE(data=data)
  if pe.net is None:raise ValueError('native DLL not converted')
@@ -154,21 +176,22 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  refs=[r for r in rows(pe,'AssemblyRef') if str(r.Name) in TARGETS]
  if not any(str(r.Name).startswith('SPTarkov.') for r in refs):raise ValueError('not an identifiable SPT server mod')
  if not any(str(t.TypeName)=='ModMetadata' for t in rows(pe,'TypeDef')):raise ValueError('no supported ModMetadata type')
- out=bytearray(data);notes=[];common=targets.get('WTT-ServerCommonLib');failures=[]
+ out=bytearray(data);notes=[];common=targets.get('WTT-ServerCommonLib');failures=[];resolved={}
  for r in refs:
-  name=str(r.Name);old=version(r);new=TARGETS[name]
-  if strict_targets:
-   if name not in targets:raise ValueError('actual installed target assembly required: '+name)
-   try:notes.append(api_check(pe,r,targets,common))
-   except Exception as e:failures.append(str(e));continue
-  if old==new:continue
-  if not ((name.startswith('SPTarkov.') and old[0]==4) or (name=='WTT-ServerCommonLib' and old[0]==3)):raise ValueError(f'unexpected source assembly reference: {name} {old}')
-  if not strict_targets:
-   try:notes.append(api_check(pe,r,targets,common))
-   except Exception as e:failures.append(str(e));continue
-  if r.struct.Flags&1:raise ValueError('strong-name ref cannot be rewritten')
-  off=r.struct.get_file_offset();assert bytes(out[off:off+8])==struct.pack('<4H',*old)
-  out[off:off+8]=struct.pack('<4H',*new);notes.append(f'{name}: {old} → {new}')
+  name=str(r.Name);old=version(r)
+  try:
+   if strict_targets and name not in targets:raise ValueError('actual installed target assembly required: '+name)
+   new=target_version(name,targets,common);resolved[name]=new
+   if not ((name.startswith('SPTarkov.') and old[0] in (4,5)) or (name=='WTT-ServerCommonLib' and old[0] in (3,4))):raise ValueError(f'unexpected source assembly reference: {name} {old}')
+   # Check actual target APIs even if an earlier patcher already retargeted
+   # the assembly. Only the unchanged CommonLib-only fallback stays as-is.
+   if old!=new or name in targets or strict_targets:notes.append(api_check(pe,r,targets,common))
+   if old==new:continue
+   if r.struct.Flags&1:raise ValueError('strong-name ref cannot be rewritten')
+   off=r.struct.get_file_offset()
+   if bytes(out[off:off+8])!=struct.pack('<4H',*old):raise ValueError('assembly reference offset mismatch')
+   out[off:off+8]=struct.pack('<4H',*new);notes.append(f'{name}: {old} → {new}')
+  except Exception as e:failures.append(str(e))
  if failures:raise ValueError(' | '.join(failures))
  strings=metadata_strings(pe)
  if expected_guid:
@@ -178,7 +201,10 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
   if local_identity:raise ValueError('specialized repair must preserve the original mod GUID')
  spt=strings.get('SptVersion',[])
  if len(spt)!=1:raise ValueError('could not uniquely locate SPT metadata version string')
- index,old=spt[0];new=semver(old,5)
+ # The actual Core version is the authoritative server release. If Core is
+ # not a dependency, use another verified SPT target's installed version.
+ spt_target=target_version('SPTarkov.Server.Core',targets,common) if ('SPTarkov.Server.Core' in targets or 'SPTarkov.Server.Core' in resolved) else next(v for n,v in resolved.items() if n.startswith('SPTarkov.'))
+ index,old=spt[0];new=semver(old,spt_target);expected_spt=new
  if new is None or old.lstrip('~^')[0] not in ('4','5'):raise ValueError('unsupported SPT version expression '+old)
  if old!=new:us_patch(pe,out,index,old,new);notes.append('SptVersion '+old+' → '+new)
  dep=strings.get('ModDependencies',[])
@@ -186,7 +212,7 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  for i,(off,val) in enumerate(dep):
   if val.lower()=='com.wtt.commonlib':
    if i+1>=len(dep):raise ValueError('missing CommonLib dependency range')
-   idx,old=dep[i+1];new=semver(old,4)
+   idx,old=dep[i+1];new=semver(old,target_version('WTT-ServerCommonLib',targets,common))
    if new is None or old.lstrip('~^')[0] not in ('3','4'):raise ValueError('unsupported CommonLib version expression '+old)
    expected_dep.append((idx,new))
    if old!=new:us_patch(pe,out,idx,old,new);notes.append('CommonLib dependency '+old+' → '+new)
@@ -207,32 +233,38 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  new=dnfile.dnPE(data=bytes(out))
  if len(out)!=len(data) or len(rows(new,'MethodDef'))!=len(rows(pe,'MethodDef')):raise ValueError('DLL structural verification failed')
  for r in rows(new,'AssemblyRef'):
-  if str(r.Name) in TARGETS and version(r)!=TARGETS[str(r.Name)]:raise ValueError('reference verification failed')
+  if str(r.Name) in TARGETS and version(r)!=resolved[str(r.Name)]:raise ValueError('reference verification failed')
  newstr=metadata_strings(new)
- if newstr.get('SptVersion')!=[(spt[0][0],semver(spt[0][1],5))]:raise ValueError('SPT version verification failed')
- if expected_guid:
+ if newstr.get('SptVersion')!=[(spt[0][0],expected_spt)]:raise ValueError('SPT version verification failed')
+ if expected_guid or not local_identity:
   if newstr.get('ModGuid')!=strings.get('ModGuid'):raise ValueError('mod GUID verification failed')
-  actual=newstr.get('ModDependencies',[])
-  matching=[actual[i+1] for i,(_,v) in enumerate(actual[:-1]) if v.lower()=='com.wtt.commonlib']
-  if matching!=expected_dep:raise ValueError('CommonLib dependency verification failed')
+ expected_dependencies=[(off,dict(expected_dep).get(off,val)) for off,val in dep]
+ if newstr.get('ModDependencies',[])!=expected_dependencies:raise ValueError('mod dependency verification failed')
  return bytes(out),notes
 def discover_targets(paths,log=lambda s:None):
  targets={}
  def accept(pe,source):
-  if not pe.net:return
-  r=rows(pe,'Assembly')[0];name=str(r.Name)
-  if name not in TARGETS:return
+  if not pe.net:return False
+  assemblies=rows(pe,'Assembly')
+  if not assemblies:return False
+  r=assemblies[0];name=str(r.Name)
+  if name not in TARGETS:return False
   v=version(r)
-  if v!=TARGETS[name]:log(f'Ignoring {source}: {name} version {v}, need {TARGETS[name]}');return
+  if not supported_target_version(name,v):log(f'Ignoring {source}: {name} version {v}, need {TARGETS[name][0]}.{TARGETS[name][1]}.x');return False
   if name not in targets:
    targets[name]=pe;log(f'Validated target metadata: {name} {v} from {source}')
+  elif version(rows(targets[name],'Assembly')[0])!=v:
+   log(f'REVIEW alternate {name} {v} at {source}; retaining first validated candidate {version(rows(targets[name],"Assembly")[0])}')
+  return True
  for p in paths:
   p=Path(p)
   try:
+   log('Inspecting server candidate: '+str(p))
    if p.suffix.lower()=='.exe':
     found=read_assemblies(p,{n.lower()+'.dll' for n in TARGETS})
     for n,b in found.items():accept(dnfile.dnPE(data=b),str(p)+' / '+n)
     if not found:
+     log('No target DLLs in readable .NET single-file manifest: '+str(p))
      try:accept(dnfile.dnPE(str(p)),str(p))
      except Exception:pass
    else:accept(dnfile.dnPE(str(p)),str(p))

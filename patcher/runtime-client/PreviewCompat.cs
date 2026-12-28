@@ -13,7 +13,7 @@ using EFT.UI.WeaponModding;
 
 namespace SptWttPreviewCompat
 {
-    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.10.0")]
+    [BepInPlugin("local.wtt.previewcompat", "WTT Legacy Preview Compatibility", "1.12.0")]
     public sealed class Plugin : BasePlugin
     {
         private static Plugin Self;
@@ -24,7 +24,7 @@ namespace SptWttPreviewCompat
         private static readonly HashSet<string> ItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> Seen = new HashSet<string>();
         private static bool CacheLogged;
-        private const int Salt = unchecked((int)0x573139E9);
+        private const int Salt = unchecked((int)0x573330E9);
         private static readonly Dictionary<IntPtr,string> AimTargets = new Dictionary<IntPtr,string>();
         private static readonly HashSet<IntPtr> AimBusy = new HashSet<IntPtr>();
         private static readonly HashSet<IntPtr> AimRequestTried = new HashSet<IntPtr>();

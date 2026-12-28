@@ -1,0 +1,103 @@
+V30 — V1–V29 SOURCE HISTORY AUDIT
+All 29 exact saved archives were inspected. The latest working implementation supersedes historical experiments; no installed third-party content is packaged.
+
+V1: Original shader, audio, DLL and TCF metadata repair
+  Added: START-PATCHER.cmd, audio_port.py, binary.py, managed.py, patcher.py, shaders.py
+V2: Legacy Unity 2019 serialized v21; .NET single-file server metadata
+  Added: server_bundle.py
+  Updated: START-PATCHER.cmd, binary.py, managed.py, patcher.py
+V3: Recognized quest migration
+  Added: REPAIR-QUESTS.cmd, quest_migration.py, quest_repair.py
+  Updated: START-PATCHER.cmd, patcher.py
+V4: Legacy animation and duplicate item scan
+  Added: animation_tools.py, conflicts.py
+  Removed/superseded: REPAIR-QUESTS.cmd
+  Updated: START-PATCHER.cmd, patcher.py
+V5: Guided launcher, install staging, backup and workflow
+  Added: installer.py, launcher_entry.py, launcher_ui.py, workflow.py
+  Updated: START-PATCHER.cmd, audio_port.py, patcher.py
+V6: Integrated quest repair
+  Added: REPAIR-QUESTS.cmd
+  Updated: START-PATCHER.cmd, installer.py, launcher_ui.py, patcher.py, workflow.py
+V7: Single automatic all-mod workflow; original firing loops
+  Removed/superseded: REPAIR-QUESTS.cmd
+  Updated: START-PATCHER.cmd, audio_port.py, installer.py, launcher_ui.py, patcher.py, quest_repair.py, workflow.py
+V8: Parallel workers and verified caching
+  Added: fast_pipeline.py
+  Updated: START-PATCHER.cmd, animation_tools.py, launcher_entry.py, launcher_ui.py, patcher.py, workflow.py
+V9: Shared dependency banks and preview checks
+  Added: dependency_scan.py, icon_cache.py, icon_port.py
+  Updated: START-PATCHER.cmd, animation_tools.py, audio_port.py, fast_pipeline.py, launcher_ui.py, patcher.py, workflow.py
+V10: Re-audit repeated firing clips and preserve original audio
+  Updated: START-PATCHER.cmd, animation_tools.py, audio_port.py, dependency_scan.py, fast_pipeline.py, icon_cache.py, icon_port.py, launcher_ui.py, patcher.py, workflow.py
+V11: Weapon preview schema migration
+  Added: preview_schema.py
+  Updated: START-PATCHER.cmd, binary.py, fast_pipeline.py, icon_port.py, launcher_ui.py, patcher.py, workflow.py
+V12: Effect refs, MonoScript metadata, optics and dependency shaders
+  Added: effect_refs.py, optic_port.py
+  Updated: START-PATCHER.cmd, dependency_scan.py, fast_pipeline.py, launcher_ui.py, patcher.py, preview_schema.py, workflow.py
+V13: Independent live preview renderer replaces PNG-cache heuristic
+  Added: runtime-client/PreviewCompat.cs, runtime_preview.py, runtime_targets.py
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, patcher.py, workflow.py
+V14: Renderer bounds and historical ADS fallback
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, runtime-client/PreviewCompat.cs, runtime_preview.py, runtime_targets.py, workflow.py
+V15: Two-axis preview orientation
+  Added: rig_frame.py
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, runtime-client/PreviewCompat.cs, runtime_preview.py, runtime_targets.py, workflow.py
+V16: Native ADS diagnostics and historical parameter aliasing
+  Added: ads_port.py
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V17: Restore dormant ADS aliases; historical procedural flag trial
+  Added: ads_template.py
+  Updated: START-PATCHER.cmd, ads_port.py, fast_pipeline.py, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, runtime_targets.py, workflow.py
+V18: Actual displayed sprites and native ADS rejection diagnostics
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V19: Live preview and portrait artwork correction
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V20: Verified discrete optic schema migration
+  Added: optic_migrate.py
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V21: Stock machine-gun category migration
+  Added: category_migration.py
+  Updated: START-PATCHER.cmd, launcher_ui.py, patcher.py, runtime_preview.py, workflow.py
+V22: Epic AIO server profile
+  Added: epic_compat.py, tests/test_epic_compat.py
+  Updated: START-PATCHER.cmd, animation_tools.py, installer.py, launcher_ui.py, managed.py, patcher.py, quest_repair.py, runtime_preview.py, workflow.py
+V23: Exact Epic boolean API migration
+  Added: epic_bool_port.py, tests/test_epic_bool_port.py
+  Updated: START-PATCHER.cmd, epic_compat.py, launcher_ui.py, managed.py, patcher.py, runtime_preview.py, workflow.py
+V24: Epic quest schema
+  Added: tests/test_epic_quests.py
+  Updated: START-PATCHER.cmd, epic_compat.py, installer.py, launcher_ui.py, patcher.py, quest_migration.py, quest_repair.py, runtime_preview.py, workflow.py
+V25: Multi-pack material recovery
+  Added: material_targets.py, runtime-client/MaterialCompat.cs, tests/test_material_targets.py
+  Updated: START-PATCHER.cmd, launcher_ui.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V26: Verified stock category discovery and ADS checks
+  Added: runtime-client/CategoryReference.cs, tests/test_category_v26.py
+  Updated: START-PATCHER.cmd, category_migration.py, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V27: Interop compile hotfix
+  Added: tests/test_v27_compile_hotfix.py
+  Updated: START-PATCHER.cmd, launcher_ui.py, runtime-client/CategoryReference.cs, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+V28: Verified empty-base/Hands-layer ADS and bipod gate
+  Added: legacy_hands.py, runtime-client/LegacyHandsGate.cs, tests/test_legacy_hands.py
+  Updated: START-PATCHER.cmd, launcher_ui.py, patcher.py, runtime-client/PreviewCompat.cs, runtime_preview.py, runtime_targets.py, workflow.py
+V29: Material evidence, exact optical roles and mixed assemblies
+  Added: material_evidence.py, tests/test_material_evidence.py
+  Updated: START-PATCHER.cmd, fast_pipeline.py, launcher_ui.py, patcher.py, runtime-client/MaterialCompat.cs, runtime-client/PreviewCompat.cs, runtime_preview.py, workflow.py
+
+V30 preserves every V29 source file:
+  Unchanged: ads_port.py, ads_template.py, animation_tools.py, audio_port.py, binary.py, category_migration.py, effect_refs.py, epic_bool_port.py, epic_compat.py, icon_cache.py, icon_port.py, installer.py, launcher_entry.py, legacy_hands.py, managed.py, material_targets.py, optic_migrate.py, optic_port.py, preview_schema.py, quest_migration.py, quest_repair.py, rig_frame.py, runtime-client/CategoryReference.cs, runtime-client/LegacyHandsGate.cs, runtime_targets.py, shaders.py, tests/test_category_v26.py, tests/test_epic_bool_port.py, tests/test_epic_compat.py, tests/test_epic_quests.py, tests/test_legacy_hands.py, tests/test_material_evidence.py, tests/test_material_targets.py, tests/test_v27_compile_hotfix.py
+  Updated: START-PATCHER.cmd, conflicts.py, dependency_scan.py, fast_pipeline.py, launcher_ui.py, material_evidence.py, patcher.py, runtime-client/MaterialCompat.cs, runtime-client/PreviewCompat.cs, runtime_preview.py, server_bundle.py, workflow.py
+  Added: bundle_guard.py, tests/test_v30_integrity.py
+
+Historical V9–V12 PNG rotation and V14/V16/V17 ADS workarounds are not re-enabled: V19 native preview/sprite handling and V28 verified Hands-layer gate supersede them. The original metadata/audio/animation/quest/effect/optic/category/installer and Epic special profile code paths are retained.
+
+V31: retained V30 material and other asset repairs unchanged. Updated server_bundle.py, managed.py, patcher.py, workflow.py, epic_compat.py, launcher_ui.py, runtime_preview.py, START-PATCHER.cmd and documentation for actual server discovery; added tests/test_v31_server_discovery.py.
+
+V32: all V31 and V29 source files retained. Dynamic installed SPT
+5.0.x assembly versions replace the hardcoded 5.0.0.0 check across
+managed discovery, reference writes and Epic boolean API validation.
+Updated: managed.py, epic_bool_port.py, epic_compat.py, patcher.py,
+workflow.py, launcher_ui.py, runtime_preview.py, START-PATCHER.cmd,
+release documentation. Added tests/test_v32_patch_versions.py.
+No V29 asset repair or independent client C# module removed.
