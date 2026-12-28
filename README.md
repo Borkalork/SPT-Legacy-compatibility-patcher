@@ -99,7 +99,17 @@ GitHub will remain the independent distribution and development platform for thi
 
 ## Independence from the game and community platforms
 
-Escape from Tarkov is developed by Battlestate Games, a studio with Russian origins. This patcher is independent of Battlestate Games, SPT, and the Forge. The maintainer encourages users to scrutinize the ownership, financial relationships, and policies of the platforms they support. The Russian origins of the game developer do not by themselves establish ownership of independent community projects or prove financial support for any third-party organization.
+Escape from Tarkov is developed by Battlestate Games, a studio with Russian origins. This patcher is independent of Battlestate Games, SPT, and the Forge.
+
+The maintainer also has concerns about published reports connecting Battlestate Games leadership to Team 715, a Russian group whose members have reportedly supported or participated in Russia's invasion of Ukraine. Reports describe mutual promotion, in-game references, personal associations, and alleged involvement of Battlestate leadership in fundraising for Russian military equipment.
+
+Sources:
+
+- [Babel (2022): Battlestate Games and its relationship with Team 715](https://babel.ua/en/amp/texts/80120-escape-from-tarkov-and-war-thunder-developers-keep-silent-about-the-war-and-stay-friends-with-the-occupiers-world-of-tanks-creators-are-still-on-the-russian-market-trying-to-please-everyone-and-save-p)
+- [PC Gamer (November 15, 2025): Scrutiny of alleged ties to supporters of the invasion](https://www.pcgamer.com/games/fps/escape-from-tarkov-fans-are-scrutinizing-alleged-sympathies-for-the-russian-invasion-of-ukraine-within-battlestate-games-if-i-could-refund-it-i-would/)
+- [UNITED24 Media (December 4, 2025): Reported ties and military fundraising allegations](https://united24media.com/latest-news/escape-from-tarkov-gaming-studio-faces-backlash-over-ties-to-russian-paramilitary-supporters-14006)
+
+These reports warrant scrutiny and transparency. They do not independently establish direct transfers of game revenue to Team 715 or demonstrate that SPT or the Forge finances the group. The maintainer encourages users to make informed decisions about the platforms they support.
 
 ## License and attribution
 
