@@ -6,9 +6,24 @@
 
 You still need to download the mods from their original creators and install them yourself. My patcher works on your local files with your own SPT installation and WTT CommonLib. It does not distribute original mods, Tarkov assets, or game assemblies.
 
+## Keep your favorite legacy mods working on SPT 5.0.1
+
+**Fix supported pink textures, missing weapon sounds, broken optics, ADS, animations and inventory or gunsmith previews without downloading a repack of someone else's mod.**
+
+- **Local repair:** bring your own original mods and SPT installation.
+- **Backups and diagnostics:** detailed patch reports, automatic backups and restore support.
+- **Open development:** 140 automated regression tests passed in V43; see the validation scope and known limitations.
+- **Free:** MPL-2.0 source; no paid access to the patcher.
+
+[View source](patcher/) · [Compatibility list](#mods-with-compatibility-work-so-far) · [Installation guide](#install-and-run) · [Known limitations](#known-limitations)
+
+**Security notice:** The portable EXE had 4/69 initial VirusTotal detections and should not be run pending investigation. The source ZIP is available for independent review; the regression tests are not a security certification.
+
+**Help other SPT players find the project:** [Star this repository](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/stargazers) if you find it helpful, [share on X](https://twitter.com/intent/tweet?text=SPT%205.0.1%20legacy%20mods%3A%20free%20open-source%20V43%20local%20compatibility%20patcher.%20Source%20and%20validation%20results%20available%3B%20portable%20EXE%20detections%20under%20investigation.&url=https%3A%2F%2Fgithub.com%2FBorkalork%2FSPT-Legacy-compatibility-patcher), [share on Bluesky](https://bsky.app/intent/compose?text=SPT%205.0.1%20legacy%20mods%3A%20free%20open-source%20V43%20local%20compatibility%20patcher.%20Source%20and%20validation%20results%20available%3B%20portable%20EXE%20detections%20under%20investigation.%20https%3A%2F%2Fgithub.com%2FBorkalork%2FSPT-Legacy-compatibility-patcher), or use the [community launch kit](LAUNCH-KIT.md) in channels that allow promotion.
+
 ## Download V43
 
-- **[Download V43 source ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-Legacy-Patcher-V43-Source.zip)** — extract and run `START-PATCHER.cmd`.
+- **[Download V43 source ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/raw/main/SPT-Legacy-Patcher-V43-Source.zip)** — inspect the source first; see installation instructions below.
 - **Portable Windows EXE:** V43 also has a standalone launcher build with a private Python runtime. Check the [Releases page](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/releases) for the executable when available; the source ZIP is the current GitHub download.
 - [SHA-256 checksums](SHA256SUMS.txt) · [Changelog](CHANGELOG.md) · [Source](patcher/) · [Validation results](patcher/TEST-RESULTS.txt)
 
