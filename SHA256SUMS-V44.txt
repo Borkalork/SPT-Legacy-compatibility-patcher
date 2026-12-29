@@ -1,0 +1,2 @@
+2e5081b313b83de3485eb77aae11cde9f40424ea60ad595a7a2bf9d0e58ab2c4  SPT-Legacy-Patcher-V44.exe
+1c0ee3ee9f509ac73c85c48cc8de3f12f99f2c0760cc08830e46fe288626b57e  SPT-Legacy-Patcher-V44-Source.zip

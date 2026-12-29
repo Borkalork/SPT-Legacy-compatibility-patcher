@@ -11,7 +11,7 @@ import ads_template
 import category_migration
 from review_flags import review_counts
 from quest_repair import run_quest_only
-VERSION='0.44.0-dev'
+VERSION='0.44.0-beta'
 # Invalidate old asset scan cache because V38 adds verified simple-model identities and preview updates.
 ASSET_CACHE_VERSION='0.38.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations

@@ -11,7 +11,7 @@ def main():
     runtime,go,output=map(lambda s:Path(s).resolve(),sys.argv[1:4])
     for f in ("python.exe","pythonw.exe","python312.dll","DLLs/_tkinter.pyd","tcl/tcl8.6/init.tcl","Lib/site-packages/UnityPy/__init__.py"):
         if not (runtime/f).is_file():raise ValueError("Missing runtime component: "+f)
-    with tempfile.TemporaryDirectory(prefix="spt-v43-build-") as t:
+    with tempfile.TemporaryDirectory(prefix="spt-v44-build-") as t:
         t=Path(t);manifest={};names=set()
         payload=t/"payload.zip"
         def add(z,p,name):
@@ -37,7 +37,7 @@ def main():
         env.update(GOOS="windows",GOARCH="amd64")
         subprocess.run([str(go),"build","-trimpath","-ldflags=-H=windowsgui -s -w","-o",str(output),"bundle.go","main_windows.go"],cwd=t,env=env,check=True)
         # Keep a local packaging verification copy outside the release source.
-        check=output.parent/"v43-build"/"verified-payload"
+        check=output.parent/"v44-build"/"verified-payload"
         check.mkdir(parents=True,exist_ok=True)
         shutil.copy2(payload,check/"payload.zip");shutil.copy2(t/"manifest.json",check/"manifest.json")
         print(f"Packed {len(manifest)} files; output {output}, {output.stat().st_size} bytes.")

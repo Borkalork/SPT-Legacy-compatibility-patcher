@@ -91,7 +91,7 @@ func extractPayload(data []byte,root string,m manifest) error {
 func installPayload(base string,data []byte,m manifest)(string,error) {
     if err:=os.MkdirAll(base,0700);err!=nil{return "",err}
     sum:=sha256.Sum256(data)
-    dest:=filepath.Join(base,fmt.Sprintf("V43-%x",sum[:8]))
+    dest:=filepath.Join(base,fmt.Sprintf("V44-%x",sum[:8]))
     if _,err:=os.Lstat(dest);err==nil {
         if err:=checkCache(dest,m);err==nil{return dest,nil}
         // A changed cache is never executed or overwritten. Build a fresh private copy.

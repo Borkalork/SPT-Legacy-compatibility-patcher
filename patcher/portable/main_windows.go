@@ -23,12 +23,12 @@ func box(title,message string,flags uintptr) {
 }
 func main() {
     base:=os.Getenv("LOCALAPPDATA")
-    if base=="" {box("SPT Patcher V43","LOCALAPPDATA is unavailable.",0x10);return}
+    if base=="" {box("SPT Patcher V44","LOCALAPPDATA is unavailable.",0x10);return}
     appbase:=filepath.Join(base,"SPT-WTT-Patcher")
     m,err:=parseManifest(manifestBytes)
-    if err!=nil{box("SPT Patcher V43",err.Error(),0x10);return}
+    if err!=nil{box("SPT Patcher V44",err.Error(),0x10);return}
     root,err:=installPayload(filepath.Join(appbase,"portable"),payload,m)
-    if err!=nil{box("SPT Patcher V43","Unable to prepare private runtime:\n"+err.Error(),0x10);return}
+    if err!=nil{box("SPT Patcher V44","Unable to prepare private runtime:\n"+err.Error(),0x10);return}
     app:=filepath.Join(root,"app")
     py:=filepath.Join(root,"python")
     entrypoint:=filepath.Join(app,"launcher_entry.py")
@@ -48,6 +48,6 @@ func main() {
     cmd.Env=env
     cmd.SysProcAttr=&syscall.SysProcAttr{HideWindow:true}
     if err=cmd.Run();err!=nil {
-        box("SPT Patcher V43",fmt.Sprintf("The launcher did not complete successfully.\n%s\n\nSee %s",err,filepath.Join(appbase,"launcher-error.txt")),0x10)
+        box("SPT Patcher V44",fmt.Sprintf("The launcher did not complete successfully.\n%s\n\nSee %s",err,filepath.Join(appbase,"launcher-error.txt")),0x10)
     }
 }

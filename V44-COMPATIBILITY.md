@@ -1,6 +1,6 @@
-# V44 development — Eco and WTT compatibility expansion
+# V44 beta — Eco and WTT compatibility expansion
 
-Target: SPT 5.0.1 + the user's locally installed WTT CommonLib 4.0.x. This is a development branch, not a release. V43 on main is unchanged.
+Target: SPT 5.0.1 + the user's locally installed WTT CommonLib 4.0.x. This branch contains the V44 beta test build source, not a certified stable release. V43 on main is unchanged.
 
 ## Exact original archive audit
 
@@ -27,8 +27,8 @@ All seven manifests have their declared files. Armory has one undeclared bundle 
 
 ## Validation and remaining work
 
-156 Python unit tests passed (146 inherited/catalog tests, 10 new). The seven original server DLLs also passed an in-memory same-size metadata rewrite and reparse with **mock target API evidence**; that does NOT establish SPT 5.0.1 API compatibility. No game or installed 5.0.1 server assemblies are present in this workspace.
+156 Python unit tests and Go unpacker tests passed. The seven original server DLLs passed actual reference checks against the official SPT 5.0.1 and CommonLib 4.0.0 target assemblies and same-size metadata conversion/reparse. All 1,472 archive bundle headers were inspected. Barrett MRAD and Franchi SPAS-12 completed read-only and isolated apply scans with original SHA-256 snapshots unchanged; only their staged server DLLs changed. Game asset references were unavailable, so shader/audio/animation conversions were disabled in these smoke tests. No live game or Windows test was performed.
 
-Next: run the existing real-target API checks with the user's local SPT 5.0.1 and CommonLib, then scan/stage all bundles using their current game shader and database references. Check unresolved APIs, bundle dependencies, wearable rendering, inventory/trader/gunsmith preview, ADS, animations, audio, applicable quests, and raid stability. Test restore and rerun. Do not mark any of these exact releases fully compatible until tested in game.
+Next: run scans and stage all bundles using their current game shader and database references. Check unresolved APIs, bundle dependencies, wearable rendering, inventory/trader/gunsmith preview, ADS, animations, audio, applicable quests, and raid stability. Test restore and rerun. Do not mark any of these exact releases fully compatible until tested in game.
 
 Only original patcher source, tests and diagnostic documentation are committed. No mod archives, original mod code, game assets, or modified mod outputs are included. Users supply originals; official upgrades take precedence.

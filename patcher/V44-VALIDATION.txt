@@ -1,0 +1,25 @@
+V44 BETA — STATIC VALIDATION AND LIMITATIONS
+
+Official SPT 5.0.1 and CommonLib 4.0.0 release binary metadata verified:
+SPTarkov.Server.Core, SPTarkov.Common, SPTarkov.DI, SPTarkov.Reflection,
+WTT-ServerCommonLib. All 7 original server DLL conversions passed exact
+local reference checks and same-size metadata reparse with actual targets.
+Barrett MRAD and Franchi SPAS-12 full read-only smoke scans processed
+every declared bundle. Both also passed isolated apply staging: source
+SHA-256 snapshots were identical and only each staged server DLL changed.
+Local game asset references were unavailable; shader,
+audio, and animation conversion were disabled during these smoke scans.
+All seven archives' .bundle headers were scanned (1472 entries including
+client and undeclared bundles), showing Unity 2019.4/2022.3 formats.
+
+CAG depends on Content Backport; the user's installed compatible Backport
+must be verified at run time. Its real local GUID cannot be presumed.
+Armory, CAG and Legends have original client companions; they are not
+rewritten or certified by these server tests.
+
+156 Python tests passed. This is a beta, not a promise of full game
+compatibility; test equip, preview, shader, ADS, audio, animations, quests,
+wearables and raid stability locally. Windows launch and live game testing
+remain unverified on this Linux build host.
+
+No original mod archive, DLL, modified mod output or game asset is included.
