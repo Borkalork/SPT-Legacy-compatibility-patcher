@@ -14,6 +14,20 @@ You still need to download the mods from their original creators and install the
 
 I've retired the older public ZIP from the main branch so people don't accidentally install an outdated version. Earlier changes remain in the Git history.
 
+## VirusTotal security scan — V43 portable EXE
+
+**[View the live VirusTotal report](https://www.virustotal.com/gui/file/56b213448d602d4458651c9b4d30d66ce012c12937cc3d567423e2844a7101e9)**
+
+The exact `SPT-Legacy-Patcher-V43.exe` (47.60 MiB) was submitted to VirusTotal on December 28, 2026. Its SHA-256 matches [the published checksum](SHA256SUMS.txt):
+
+```text
+56b213448d602d4458651c9b4d30d66ce012c12937cc3d567423e2844a7101e9
+```
+
+**Initial completed scan: 4/69 security vendors flagged the executable.** The four detections were Bkav Pro, CrowdStrike Falcon, Google, and Ikarus. Microsoft, Malwarebytes, Bitdefender, ESET, and Kaspersky reported no detection. ClamAV timed out, and four engines could not process the file type.
+
+The detections have not been independently established as false positives. I am publishing the complete report for transparency and recommend not running the portable EXE until the detections are investigated. The source code and source ZIP remain available for independent inspection; this scan applies only to the exact EXE above, not the source ZIP. VirusTotal results may change as engines update.
+
 ## Found a bug? Want another legacy mod supported?
 
 **[Report a compatibility bug](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=compatibility-bug.yml)** · **[Request support for a legacy mod](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues/new?template=legacy-mod-request.yml)** · **[Browse existing issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)**
