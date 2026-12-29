@@ -155,7 +155,9 @@ I respect the work that goes into making mods. That doesn't mean I agree with ga
 
 ### Continued permission dispute in the Escape from Unheard Discord
 
-The situation went beyond the Forge. In the Escape from Unheard Discord, another user, Archangle, challenged me over whether I needed permission to develop this patcher. Discord moderators told both of us to drop the argument. In my experience, instead of letting the matter end there, Eco then joined the Discord through Archangle and continued the same argument about permission. I felt singled out and personally attacked over a tool that I had spent 43 versions developing, testing and improving.
+The situation went beyond the Forge. In the Escape from Unheard Discord, another user, Archangel, challenged me over whether I needed permission to develop this patcher. Discord moderators told both of us to drop the argument. In my experience, instead of letting the matter end there, Eco then joined the Discord through Archangel and continued the same argument about permission. I felt singled out and personally attacked over a tool that I had spent 43 versions developing, testing and improving.
+
+**Follow-up, December 29, 2026:** A screenshot of the Discord exchange shows a moderator repeatedly asking for the argument to stop. Archangel continued responding and described this README using a derogatory mental-health label. The exchange was heated on both sides: the screenshot also shows a quoted insulting reply and Archangel stating that they had been pinged in another channel. The moderator subsequently reported that a mute had been applied and asked everyone to stop escalating. I am documenting this because I want criticism of the patcher to focus on its actual code and licensing, rather than personal insults. I do not encourage anyone to contact or harass the people involved.
 
 Here is what I think keeps getting overlooked:
 
