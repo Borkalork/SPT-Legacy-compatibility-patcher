@@ -11,7 +11,7 @@ import ads_template
 import category_migration
 from review_flags import review_counts
 from quest_repair import run_quest_only
-VERSION='0.43.0'
+VERSION='0.44.0-dev'
 # Invalidate old asset scan cache because V38 adds verified simple-model identities and preview updates.
 ASSET_CACHE_VERSION='0.38.0'
 from animation_tools import patch_bundle as animation_patch, target_catalog, stock_state_catalog, run_animations
@@ -74,7 +74,7 @@ def report_text(r):
   if a['notes'] or a['shader_count'] or a['audio_count'] or a.get('icon_repairs') or a.get('effect_count') or a.get('optic_count'):
    s.extend(['',a['key']+' — '+a['status'],*('  '+x for x in a['notes'])])
  return '\n'.join(s)+'\n'
-def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_shader=True,do_audio=True,serverdir=None,only=None,log=print,do_animation=True,legacy_root=None,progress=None,resources_cache=None,cache_dir=None,force_copy=True,workers=None,server_path=None):
+def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_shader=True,do_audio=True,serverdir=None,only=None,log=print,do_animation=True,legacy_root=None,progress=None,resources_cache=None,cache_dir=None,force_copy=True,workers=None,server_path=None,installed_mods_dir=None):
  root=Path(mod).resolve();shaderfile=Path(shaderfile).resolve() if shaderfile else None;outparent=Path(outparent).resolve()
  if not root.is_dir():raise ValueError('mod folder does not exist')
  if inside(outparent,root) or any(p.name.lower()=='mods' for p in [outparent,*outparent.parents]):raise ValueError('Choose an output/report directory outside the input folder and live mods directory.')
@@ -100,6 +100,11 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
    warn(f'{len(missing)} manifest asset files missing: '+', '.join(missing[:20]))
    if apply:raise ValueError('Input mod incomplete; no output copy made.')
   if not (root/'db').is_dir():warn('No db folder found. This is not a complete WTT server mod.')
+  declared_keys={k.casefold() for k in files}
+  undeclared=sorted(str(p.relative_to(root/'bundles')).replace(os.sep,'/') for p in (root/'bundles').rglob('*') if p.is_file() and p.suffix.lower()=='.bundle' and str(p.relative_to(root/'bundles')).replace(os.sep,'/').casefold() not in declared_keys)
+  r['counts']['undeclared_bundles']=len(undeclared)
+  if undeclared:warn(f'{len(undeclared)} undeclared bundle file(s), preserved but not patched: '+', '.join(undeclared[:20]))
+
   quest_changes=[]
   if only!=set():
    quest_changes,quest_info=qm.plan(root);r['quest_migration']=quest_info
@@ -178,10 +183,16 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   log('Target assemblies found: '+', '.join(sorted(targets)))
   if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V38 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
   if not targets:warn('Target dependency assemblies could not be verified; server DLL changes will be skipped.')
+  # CAG also depends on Content Backport. Resolve only from installed DLL metadata.
+  # External inputs locate the mods directory via the selected CommonLib, not guesses.
+  from dependency_identity import plan as dependency_plan
+  mods=Path(installed_mods_dir) if installed_mods_dir else next((p for p in [root,*root.parents,*(Path(commonfile).resolve().parents if commonfile else ())] if p.name.casefold()=="mods"),None)
   dllchanges={}
   for d in sorted(root.glob('*.dll')):
    try:
-    changed,notes=convert_dll(d,targets,local_identity)
+    aliases,dependency_notes=dependency_plan(d,targets,mods)
+    changed,notes=convert_dll(d,targets,local_identity,dependency_aliases=aliases)
+    notes=dependency_notes+notes
     if changed!=d.read_bytes():dllchanges[d.name]=changed;status='validated metadata update' if apply else 'metadata update available'
     else:status='already current'
    except Exception as e:notes=['REVIEW '+str(e)];status='not changed'
