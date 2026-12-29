@@ -239,6 +239,19 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
             record({"name":"Runtime shader / trader / inventory / gunsmith previews + ADS","plan":None,"report":None,**row})
         except Exception as e:
             record(dict(name="Runtime shader / trader / inventory / gunsmith previews + ADS",status="REVIEW — CLIENT PREVIEW INSTALLATION INCOMPLETE",summary=str(e),report=None,plan=None))
+    if mode=="full":
+        # Development catalog is diagnostic only; it never changes repair eligibility.
+        try:
+            from compatibility_catalog import audit, render
+            coverage=audit(results)
+            report=batch/"V44-CATALOG-COVERAGE.txt"
+            report.write_text(render(results),encoding="utf-8")
+            matched=sum(bool(row["batch_rows"]) for row in coverage)
+            record(dict(name="V44 development catalog coverage",status="REVIEW — CANDIDATE IDENTITIES ONLY",
+                        summary=f"{matched}/9 catalog entries reported by folder alias; exact versions and in-game compatibility unverified.",
+                        report=str(report),plan=None))
+        except Exception as e:
+            log("REVIEW catalog diagnostic unavailable: "+str(e))
     return results,batch
 
 
