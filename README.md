@@ -153,6 +153,14 @@ From my experience, the Forge's handling of this project shows favoritism toward
 
 I respect the work that goes into making mods. That doesn't mean I agree with gatekeeping independent compatibility tools or treating new developers as though their work is automatically less legitimate. If there's a specific licensing problem with my code, show me what it is. The source is available for anyone to inspect.
 
+### Continued permission dispute in the Escape from Unheard Discord
+
+My disagreement with Eco did not end on the Forge. In the Escape from Unheard Discord, Eco again told me that I did not have permission to make this patcher. I felt personally attacked by the exchange, especially after 43 iterations of development, extensive testing, and making the source and licensing information publicly available.
+
+My position has not changed. The patcher is released under MPL-2.0, uses WTT CommonLib as an open-source dependency, and requires users to obtain the original mods themselves. It does not redistribute those mods or claim ownership of their assets. I believe this distinction matters when discussing permission. The patcher's license and CommonLib's license do not override the original mod authors' own license terms.
+
+If there is a specific licensing concern, I welcome a clear explanation identifying the applicable license provision and the code or behavior in question. I want this discussion to be based on the actual project, its dependencies and their licenses, not personal attacks.
+
 I built this because I wanted to keep older mods playable. I'm not stopping anyone from updating their own work, taking credit for their mods, or distributing copies of them. I believe new developers deserve the same fair treatment as established ones.
 
 This project will stay on GitHub. If you want to contribute, report bugs, or improve compatibility, you're welcome here. Criticize the decisions and the code, not people personally.
