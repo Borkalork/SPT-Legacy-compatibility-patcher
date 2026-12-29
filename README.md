@@ -155,11 +155,20 @@ I respect the work that goes into making mods. That doesn't mean I agree with ga
 
 ### Continued permission dispute in the Escape from Unheard Discord
 
-My disagreement with Eco did not end on the Forge. In the Escape from Unheard Discord, Eco again told me that I did not have permission to make this patcher. I felt personally attacked by the exchange, especially after 43 iterations of development, extensive testing, and making the source and licensing information publicly available.
+The situation went beyond the Forge. In the Escape from Unheard Discord, another user, Archangle, challenged me over whether I needed permission to develop this patcher. Discord moderators told both of us to drop the argument. In my experience, instead of letting the matter end there, Eco then joined the Discord through Archangle and continued the same argument about permission. I felt singled out and personally attacked over a tool that I had spent 43 versions developing, testing and improving.
 
-My position has not changed. The patcher is released under MPL-2.0, uses WTT CommonLib as an open-source dependency, and requires users to obtain the original mods themselves. It does not redistribute those mods or claim ownership of their assets. I believe this distinction matters when discussing permission. The patcher's license and CommonLib's license do not override the original mod authors' own license terms.
+Here is what I think keeps getting overlooked:
 
-If there is a specific licensing concern, I welcome a clear explanation identifying the applicable license provision and the code or behavior in question. I want this discussion to be based on the actual project, its dependencies and their licenses, not personal attacks.
+- **This is a local compatibility patcher, not a redistribution of anyone's mod.** It does not ship Eco's mod files, assets or code. You must obtain the original mod from its creator and supply it yourself.
+- The patcher operates on the files in your own installation to make supported older mods compatible with SPT 5.0.1. It is not a replacement for the original mod and does not work without the original files.
+- Uploading or distributing a patched copy of somebody else's mod is a separate matter. Do not redistribute patched third-party mods without the rights required by their original licenses. This project does not authorize that.
+- The patcher's own source is released under MPL-2.0, and WTT CommonLib is an open-source dependency. Neither license grants ownership of third-party mods or overrides their terms. My position is that distributing an independent local patching tool is different from distributing someone else's modified work.
+
+**The patcher is a stopgap, not a competitor.** I actively encourage original mod creators to update their mods. When an official compatible update is available, I recommend using that version instead. Nothing about this project prevents a creator from updating their own work, and I would much rather see official updates than have users rely on compatibility repairs indefinitely.
+
+What frustrates me is the effort spent challenging an independent developer for trying to keep older mods usable while players are waiting for official updates. In my opinion, that feels more like gatekeeping than constructive technical criticism. If an author does not want users to depend on a local compatibility tool, releasing an official compatible update is the most constructive solution. Until then, I do not think players should be criticized simply for trying to keep the mods they already use working.
+
+If there is a specific licensing issue with this project, identify the exact license provision and the relevant code or behavior. The source is public, and I welcome concrete, evidence-based criticism. I do not welcome personal attacks or dragging a settled argument into another community.
 
 I built this because I wanted to keep older mods playable. I'm not stopping anyone from updating their own work, taking credit for their mods, or distributing copies of them. I believe new developers deserve the same fair treatment as established ones.
 
