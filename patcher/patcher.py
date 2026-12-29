@@ -183,15 +183,15 @@ def run(mod,shaderfile,commonfile,outparent,apply=False,local_identity=True,do_s
   log('Target assemblies found: '+', '.join(sorted(targets)))
   if not any(n.startswith('SPTarkov.') for n in targets):warn('Actual SPT server assemblies not located. V38 checks the game root and SPT.Server shortcut as well as SPT_Runtime. If necessary select the actual shortcut, server EXE, DLL or folder in Advanced settings. CommonLib-only evidence cannot verify most legacy API calls.')
   if not targets:warn('Target dependency assemblies could not be verified; server DLL changes will be skipped.')
-  # CAG also depends on Content Backport. Resolve only from installed DLL metadata.
+  # CAG native-only mode checks actual SPT database before removing stale metadata.
   # External inputs locate the mods directory via the selected CommonLib, not guesses.
   from dependency_identity import plan as dependency_plan
   mods=Path(installed_mods_dir) if installed_mods_dir else next((p for p in [root,*root.parents,*(Path(commonfile).resolve().parents if commonfile else ())] if p.name.casefold()=="mods"),None)
   dllchanges={}
   for d in sorted(root.glob('*.dll')):
    try:
-    aliases,dependency_notes=dependency_plan(d,targets,mods)
-    changed,notes=convert_dll(d,targets,local_identity,dependency_aliases=aliases)
+    aliases,dependency_notes,remove_backport=dependency_plan(d,targets,mods,serverdir or server_path)
+    changed,notes=convert_dll(d,targets,local_identity,dependency_aliases=aliases,remove_backport=remove_backport)
     notes=dependency_notes+notes
     if changed!=d.read_bytes():dllchanges[d.name]=changed;status='validated metadata update' if apply else 'metadata update available'
     else:status='already current'

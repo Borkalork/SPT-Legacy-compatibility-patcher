@@ -1,11 +1,11 @@
-SPT 5.0 COMPATIBILITY PATCHER — V44 BETA
+SPT 5.0 COMPATIBILITY PATCHER — V44 BETA 2
 =================================
 Windows 64-bit. Local WTT-style mod compatibility assistant.
 Not an official SPT or TCF product.
 
 ONE LAUNCHER — ONE REPAIR BUTTON
 --------------------------------
-1. Double-click SPT-Legacy-Patcher-V44.exe. The source ZIP is optional.
+1. Double-click SPT-Legacy-Patcher-V44-Beta2.exe. The source ZIP is optional.
 2. The portable launcher reuses the private environment as available.
    For the source ZIP, extract outside installed mods and run START-PATCHER.cmd.
    First-time dependencies may require internet and the Microsoft .NET 10 SDK.
@@ -25,7 +25,7 @@ audio, animation or icon launcher is required. The mod list is
 informational. Add folder is optional for an extracted extra asset mod.
 
 
-V44 BETA — LEGACY MOD COMPATIBILITY EXPANSION
+V44 BETA 2 — LEGACY MOD COMPATIBILITY EXPANSION
 This project puts players first. Users should have a practical way to
 maintain a local installation while waiting for an official update.
 V44 operates on original mods supplied by the user; it does not provide
@@ -34,7 +34,11 @@ or redistribute those mods. Official compatible updates are encouraged.
 Verified static server API and metadata conversion against the official
 SPT 5.0.1 and WTT CommonLib 4.0.0 assemblies for Barrett MRAD, Eco WW2,
 Franchi SPAS-12, Russian SF, WTT Legends, WTT CAG, and WTT Armory.
-CAG verifies its local Content Backport dependency before repair;
+CAG 1.2.0 uses the installed SPT 5.0.1 native item database and
+CommonLib 4.0, with its obsolete Content Backport metadata entry removed
+only when native references and the exact dependency initializer are verified.
+No Content Backport download or installation is required for this route.
+Existing Backport installations are not removed or modified by this check;
 JSONC definitions participate in the duplicate-item scan. Client DLLs
 are never rewritten. Full in-game compatibility remains unverified.
 Use scan first, review reports, keep backups, and report reproducible

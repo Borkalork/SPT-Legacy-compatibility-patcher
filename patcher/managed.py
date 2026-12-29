@@ -1,4 +1,4 @@
-"""Conservative, in-place-size .NET metadata port. No arbitrary IL or client DLL rewrites."""
+"""Conservative, in-place-size .NET metadata port. No arbitrary IL or client DLL rewrites; narrowly verified CAG initializer edit."""
 from __future__ import annotations
 import struct,re,hashlib,collections
 from pathlib import Path
@@ -200,7 +200,55 @@ def semver(old,target):
   new=prefix+f'{target[0]}.{target[1]}.0'
   if len(new)==len(old):return new
  return None
-def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None,dependency_aliases=None):
+def remove_cag_backport(pe,out,selected,dep):
+ # A narrowly scoped stack-neutral rewrite: remove the second Dictionary.Add
+ # initializer, not the dependency dictionary, GUID string heap, or any API.
+ from dependency_identity import BACKPORT,CAG,local_guid
+ ids={BACKPORT,local_guid(BACKPORT)}
+ fields=metadata_strings(pe,selected)
+ if len(fields.get('ModGuid',[]))!=1 or fields['ModGuid'][0][1] not in (CAG,local_guid(CAG)):
+  raise ValueError('native-only removal restricted to verified CAG')
+ if len(dep)!=4 or dep[0][1]!='com.wtt.commonlib' or dep[2][1] not in ids or dep[3][1]!='^2.0.5':
+  raise ValueError('unexpected CAG dependency initializer')
+ hit=[]
+ for m in selected.MethodList:
+  if str(m.row.Name)!='.ctor' or not m.row.Rva:continue
+  body=read_method_body_from_bytes(pe.get_data(m.row.Rva,65536))
+  if body.exception_handlers:continue
+  ins=body.instructions
+  for k in range(len(ins)-15):
+   seq=ins[k:k+16]
+   if [i.opcode.name for i in seq]!=['newobj','dup','ldstr','ldstr','ldc.i4.0','newobj','callvirt','nop','dup','ldstr','ldstr','ldc.i4.0','newobj','callvirt','nop','stfld']:continue
+   def token(i,table):
+    v=i.operand.value
+    if v>>24!=table:raise ValueError('unexpected CAG initializer token')
+    return v&0xffffff
+   def member(i):return rows(pe,'MemberRef')[token(i,10)-1]
+   if [token(seq[i],0x70) for i in (2,3,9,10)]!=[v[0] for v in dep]:continue
+   field=rows(pe,'Field')[token(seq[15],4)-1]
+   if str(field.Name)!='<ModDependencies>k__BackingField' or not any(f.row is field for f in selected.FieldList):continue
+   ctor,rng,add=member(seq[0]),member(seq[5]),member(seq[6])
+   if member(seq[12]) is not rng or member(seq[13]) is not add:continue
+   if not (str(ctor.Name)=='.ctor' and str(add.Name)=='Add' and ctor.Class.row is add.Class.row):continue
+   typ=Sig(pe,add.Class.row.Signature.value).typ()
+   if typ!=(21,(18,'System.Collections.Generic.Dictionary`2'),(14,(18,'SemanticVersioning.Range'))):continue
+   if sig(pe,ctor)!=(32,0,1,()) or sig(pe,add)!=(32,0,1,((19,0),(19,1))):continue
+   if str(rng.Name)!='.ctor' or fullname(rng.Class.row)!='SemanticVersioning.Range' or sig(pe,rng)!=(32,0,1,(14,2)):continue
+   start,end=seq[8].offset,seq[15].offset
+   branch=False
+   for i in ins:
+    if i.opcode.name.startswith(('br','beq','bge','bgt','ble','blt','bne','leave','switch')):
+     dest=i.operand if isinstance(i.operand,list) else [i.operand]
+     if any(isinstance(v,int) and start<=v<end for v in dest):branch=True
+   if branch:continue
+   pos=pe.get_offset_from_rva(m.row.Rva)
+   hit.append((pos+start,pos+end))
+ if len(hit)!=1:raise ValueError('CAG dependency initializer not uniquely verified; no local DLL modified')
+ a,b=hit[0]
+ out[a:b]=bytes(b-a)
+ return {dep[2][0],dep[3][0]}
+
+def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None,dependency_aliases=None,remove_backport=False):
  data=Path(path).read_bytes() if source_data is None else source_data;pe=dnfile.dnPE(data=data)
  if pe.net is None:raise ValueError('native DLL not converted')
  # Only pure IL, unsigned server assemblies. Never modify BepInEx client plug-ins.
@@ -241,6 +289,11 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  if old!=new:us_patch(pe,out,index,old,new);notes.append('SptVersion '+old+' → '+new)
  dep=strings.get('ModDependencies',[])
  expected_dep=[]
+ dropped=set()
+ if remove_backport:
+  if spt_target[:3]!=(5,0,1) or not all(n in targets for n in TARGETS):raise ValueError("CAG native-only mode requires actual SPT 5.0.1 and CommonLib assemblies")
+  dropped=remove_cag_backport(pe,out,selected,dep)
+  notes.append("Removed only CAG legacy Content Backport metadata entry; retained verified CommonLib dependency.")
  for i,(off,val) in enumerate(dep):
   if val.lower()=='com.wtt.commonlib':
    if i+1>=len(dep):raise ValueError('missing CommonLib dependency range')
@@ -287,7 +340,7 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
  if newstr.get('SptVersion')!=[(spt[0][0],expected_spt)]:raise ValueError('SPT version verification failed')
  if expected_guid or not local_identity:
   if newstr.get('ModGuid')!=strings.get('ModGuid'):raise ValueError('mod GUID verification failed')
- expected_dependencies=[(off,dict(expected_dep).get(off,val)) for off,val in dep]
+ expected_dependencies=[(off,dict(expected_dep).get(off,val)) for off,val in dep if off not in dropped]
  if newstr.get('ModDependencies',[])!=expected_dependencies:raise ValueError('mod dependency verification failed')
  return bytes(out),notes
 def discover_targets(paths,log=lambda s:None):

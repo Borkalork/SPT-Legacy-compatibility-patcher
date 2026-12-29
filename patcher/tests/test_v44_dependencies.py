@@ -54,3 +54,26 @@ class Jsonc(unittest.TestCase):
             self.assertEqual(r["counts"]["files"],2)
 
 if __name__=="__main__":unittest.main()
+
+class NativeCAG(unittest.TestCase):
+    def test_native_references(self):
+        import json
+        from native_cag import audit
+        with TemporaryDirectory() as td:
+            root=Path(td);stock=root/"stock";stock.mkdir()
+            a,b,c=("a"*24,"b"*24,"c"*24)
+            (stock/"items.json").write_text(json.dumps({a:{"_id":a}}))
+            (stock/"handbook.json").write_text(json.dumps({"Categories":[{"Id":c}]}))
+            p=root/"mod"/"db"/"CustomItems";p.mkdir(parents=True)
+            file=p/"items.jsonc"
+            d={b:{"itemTplToClone":a,"overrideProperties":{"Slots":[{"_props":{"filters":[{"Filter":[a,b],"ExcludedFilter":[c]}]}}]}}}
+            file.write_text(json.dumps(d))
+            self.assertIn("2 referenced item IDs resolved",audit(root/"mod",stock/"items.json"))
+            d[b]["itemTplToClone"]="d"*24
+            file.write_text(json.dumps(d))
+            with self.assertRaisesRegex(ValueError,"unresolved"):audit(root/"mod",stock/"items.json")
+    def test_native_plan_rejects_wrong_target(self):
+        from unittest.mock import patch
+        from dependency_identity import plan
+        with patch("dependency_identity.read_record",return_value={"guid":CAG,"version":(1,2,0)}),patch("managed.target_version",return_value=(5,0,0,0)):
+            with self.assertRaisesRegex(ValueError,"5.0.1"):plan("example.dll",{},None)

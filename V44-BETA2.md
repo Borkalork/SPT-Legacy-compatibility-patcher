@@ -1,0 +1,3 @@
+# V44 Beta 2 — native SPT 5.0.1 + CommonLib
+
+CAG 1.2.0 now verifies native item references against the actual installed SPT 5.0.1 database before removing its obsolete Content Backport dependency declaration. CommonLib 4.0 remains required. Original mods must be supplied by users. No third-party content is distributed. The original CAG sample resolved 493 item IDs and 260 local definitions; one handbook exclusion was recognized. The patched server metadata was verified and a second pass was byte-identical. 158 Python tests passed; Windows launch and live gameplay, original client companions and asset behavior remain unverified. Existing V44 beta release assets are unchanged.

@@ -114,15 +114,29 @@ def resolve_backport(record,candidates,target):
     note=f"Verified installed Content Backport metadata: {new} version {'.'.join(map(str,v))}; CAG requires {constraint}."
     return ({old:new} if old!=new else {}),[note]
 
-def plan(path,targets,mods):
+def plan(path,targets,mods,runtime=None):
     row=read_record(path,targets)
-    if row is None:return {},[]
+    if row is None:return {},[],False
     guid=row["guid"]
     companions={CAG:"WTT-CAG", "com.wtt.armory":"WTT-ArmoryClient", "com.wtt.legends":"WTT-LegendsClient"}
     name=next((n for g,n in companions.items() if guid in (g,local_guid(g))),None)
     notes=[]
     if name:notes.append("REVIEW original client plugin "+name+" is not retargeted by the server patcher; verify against the installed game independently.")
-    if guid not in (CAG,local_guid(CAG)):return {},notes
+    if guid not in (CAG,local_guid(CAG)):return {},notes,False
     target=managed.target_version("SPTarkov.Server.Core",targets)
-    aliases,details=resolve_backport(row,installed_records(mods,targets),target)
-    return aliases,notes+details
+    if tuple(target[:3])!=(5,0,1) or not all(n in targets for n in managed.TARGETS):
+        raise ValueError("Native CAG mode requires actual SPT 5.0.1 and CommonLib 4.0 target assemblies")
+    from native_cag import plan as native_plan
+    if row["version"]!=(1,2,0):
+        raise ValueError("Native-only CAG removal is verified for original CAG 1.2.0 only")
+    dependencies=row["dependencies"]
+    if not dependencies or dependencies[0][0]!="com.wtt.commonlib":
+        raise ValueError("CAG CommonLib dependency missing or unrecognized")
+    if len(dependencies)==1:
+        return {},notes+[native_plan(Path(path).parent,mods,runtime),"CAG already declares only CommonLib."],False
+    if len(dependencies)!=2 or dependencies[1][0] not in (BACKPORT,local_guid(BACKPORT)) or dependencies[1][1]!="^2.0.5":
+        raise ValueError("Unexpected CAG dependency metadata; no dependency removed")
+    pe=dnfile.dnPE(str(path))
+    if any("backport" in str(r.Name).casefold() for r in managed.rows(pe,"AssemblyRef")):
+        raise ValueError("CAG references a Backport assembly; native-only repair refused")
+    return {},notes+[native_plan(Path(path).parent,mods,runtime)],True

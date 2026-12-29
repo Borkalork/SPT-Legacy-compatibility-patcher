@@ -1,3 +1,12 @@
+V44 BETA 2 — NATIVE SPT 5.0.1 / COMMONLIB
+------------------------------------------
+158 Python regression tests passed. Official native stock database audit:
+260 local CAG definitions; 493 referenced IDs resolved and one native
+handbook exclusion. Original CAG 1.2.0 metadata conversion retains
+CommonLib ^4.0.0, removes only the obsolete Backport dictionary entry.
+No client DLL or original game/third-party mod data is distributed.
+Live Windows launch and in-game behavior remain unverified.
+
 V43 — RELEASE CANDIDATE VALIDATION
 ----------------------------------
 V42 user BUILD.txt: 0 errors, one existing unused-field warning. V42 user
