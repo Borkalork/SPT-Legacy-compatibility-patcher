@@ -2,6 +2,7 @@
 import datetime,json,re,hashlib
 from pathlib import Path
 import quest_migration as qm
+from jsonc_reader import loads as load_jsonc
 HEX=re.compile(r'^[a-fA-F0-9]{24}$')
 def definition(d):
  return isinstance(d,dict) and (('itemTplToClone' in d and 'overrideProperties' in d) or ('_props' in d and '_parent' in d) or ('overrideProperties' in d and ('parentId' in d or 'cloneItemId' in d)))
@@ -38,11 +39,12 @@ def run_conflicts(mod,outparent,log=print):
   for rel in ('db/CustomItems','content/items'):
    d=m/rel
    if not d.is_dir():continue
-   for p in d.rglob('*.json'):
+   for p in sorted(q for q in d.rglob('*') if q.is_file() and q.suffix.lower() in ('.json','.jsonc')):
     if p.is_symlink() or not p.resolve().is_relative_to(m.resolve()):continue
     files+=1
     try:
-     found=set(ids(json.loads(p.read_text(encoding='utf-8-sig'))))
+     text=p.read_text(encoding='utf-8-sig')
+     found=set(ids(load_jsonc(text) if p.suffix.lower()=='.jsonc' else json.loads(text)))
      if not found:unknown.append(str(p.relative_to(mods)))
      for i in found:owners.setdefault(i,[]).append((m.name,str(p.relative_to(mods))))
     except Exception as ex:unknown.append(str(p.relative_to(mods))+': '+str(ex))
@@ -58,7 +60,7 @@ def run_conflicts(mod,outparent,log=print):
    values.append({'mod':m,'key':k,'sha256':sha})
   bundle_duplicates[key]={'owners':values,'different_or_missing':any(not v['sha256'] for v in values) or len({v['sha256'] for v in values})>1}
  r={'status':'COMPLETED — REVIEW DUPLICATES' if duplicates or bundle_duplicates else 'COMPLETED — NO DUPLICATES IN RECOGNIZED DEFINITIONS','counts':{'files':files,'unique_ids':len(owners),'duplicate_ids':len(duplicates),'unrecognized_files':len(unknown),'duplicate_bundle_keys':len(bundle_duplicates),'conflicting_bundle_keys':sum(v['different_or_missing'] for v in bundle_duplicates.values())},'duplicates':duplicates,'unknown':unknown,'bundle_duplicates':bundle_duplicates,'bundle_errors':bundle_errors}
- lines=['SPT 5.0 WTT V30 CONFLICT SCAN',str(mods),r['status'],str(r['counts']),'Read-only. Recognized custom-item JSON definitions only; other schemas, DLL-defined items and quest conflicts may not be detected. No mod was disabled.','']
+ lines=['SPT 5.0 WTT V30 CONFLICT SCAN',str(mods),r['status'],str(r['counts']),'Read-only. Recognized custom-item JSON and JSONC definitions only; other schemas, DLL-defined items and quest conflicts may not be detected. No mod was disabled.','']
  for i,vs in duplicates.items():lines+=[i,*('  '+p for _,p in vs)]
  lines+=['','DUPLICATE BUNDLE KEYS (case-insensitive; diagnostic only):']
  for key,info in bundle_duplicates.items():
