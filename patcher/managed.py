@@ -200,7 +200,7 @@ def semver(old,target):
   new=prefix+f'{target[0]}.{target[1]}.0'
   if len(new)==len(old):return new
  return None
-def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None):
+def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_targets=False,source_data=None,dependency_aliases=None):
  data=Path(path).read_bytes() if source_data is None else source_data;pe=dnfile.dnPE(data=data)
  if pe.net is None:raise ValueError('native DLL not converted')
  # Only pure IL, unsigned server assemblies. Never modify BepInEx client plug-ins.
@@ -249,6 +249,21 @@ def convert_dll(path,targets,local_identity=True,*,expected_guid=None,strict_tar
    expected_dep.append((idx,new))
    if old!=new:us_patch(pe,out,idx,old,new);notes.append('CommonLib dependency '+old+' → '+new)
  if expected_guid and len(expected_dep)!=1:raise ValueError('expected one exact CommonLib metadata dependency')
+ # Only caller-verified local aliases are permitted. Keep the version range
+ # unchanged and verify both old string and new metadata after writing.
+ for old,new in (dependency_aliases or {}).items():
+  if old.lower()=='com.wtt.commonlib' or not isinstance(new,str) or old==new:raise ValueError('invalid dependency alias')
+  hits=[(off,val) for i,(off,val) in enumerate(dep) if i%2==0 and val==old]
+  if len(hits)!=1:raise ValueError('ambiguous dependency alias '+old)
+  off,val=hits[0];us_patch(pe,out,off,val,new);expected_dep.append((off,new))
+  notes.append('Verified local dependency GUID '+old+' → '+new)
+
+ # Content Backport is a dependency provider for CAG. Never introduce a
+ # new alias on a later batch pass after a consumer was resolved to its
+ # installed original GUID. Already-local identities are left unchanged.
+ if local_identity and len(strings.get('ModGuid',[]))==1 and strings['ModGuid'][0][1]=='com.wtt.contentbackport':
+  local_identity=False
+  notes.append('Preserved original Content Backport GUID for dependent mods.')
  if local_identity:
   guid=strings.get('ModGuid',[]);nm=strings.get('Name',[])
   if len(guid)!=1 or len(nm)!=1:raise ValueError('could not locate unique local GUID/name')
