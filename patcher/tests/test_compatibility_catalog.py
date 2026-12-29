@@ -6,7 +6,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(CATALOG),9)
         self.assertEqual(len({m["guid"] for m in CATALOG}),9)
         self.assertEqual(sum(m["creator"]=="Eco" for m in CATALOG),6)
-        self.assertEqual(sum(m["previously_processed"] for m in CATALOG),4)
+        self.assertEqual(sum(m["previously_processed"] for m in CATALOG),5)
     def test_missing_and_unknown(self):
         result=audit([{"name":"unrelated","status":"INSTALLED"}])
         self.assertTrue(all(r["audit_status"]=="NOT REPORTED" for r in result))
