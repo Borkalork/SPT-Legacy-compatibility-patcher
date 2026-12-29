@@ -185,7 +185,9 @@ Here is what I think keeps getting overlooked:
 
 What frustrates me is the effort spent challenging an independent developer for trying to keep older mods usable while players are waiting for official updates. In my opinion, that feels more like gatekeeping than constructive technical criticism. If an author does not want users to depend on a local compatibility tool, releasing an official compatible update is the most constructive solution. Until then, I do not think players should be criticized simply for trying to keep the mods they already use working.
 
-If there is a specific licensing issue with this project, identify the exact license provision and the relevant code or behavior. The source is public, and I welcome concrete, evidence-based criticism. I do not welcome personal attacks or dragging a settled argument into another community.
+To Eco and Archangel: If you genuinely believe this project violates a license or GitHub's policies, identify the exact provision and the relevant code or behavior, and use [GitHub's reporting process](https://support.github.com/contact/report-abuse) where appropriate. The source is public for anyone to examine. Repeating the same accusations in Discord is not evidence of a violation. In my opinion, this conduct looks like ego-driven gatekeeping rather than an effort to help players or improve compatibility. Until you can identify a concrete issue, stop derailing discussions about this project. Let developers work, and if you would rather players use an official update, release one when you can.
+
+I welcome specific technical criticism and good-faith licensing concerns. I do not welcome personal attacks or attempts to reignite the argument in other communities.
 
 I built this because I wanted to keep older mods playable. I'm not stopping anyone from updating their own work, taking credit for their mods, or distributing copies of them. I believe new developers deserve the same fair treatment as established ones.
 
