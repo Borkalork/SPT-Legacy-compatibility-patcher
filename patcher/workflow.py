@@ -74,7 +74,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
     def record(row):
         results.append(row)
         write_json(batch/"SUMMARY.json",results)
-        lines=["SPT 5.0 WTT Patcher V43 — batch summary",
+        lines=["SPT 5.0 WTT Patcher V44 DEV — batch summary",
                "Static validation only. Review flags are not confirmed in-game defects. Test in game.",""]
         for x in results: lines.extend([f'{x["name"]}: {x["status"]}',x["summary"],x.get("report") or "",("Backup: "+x["backup"]) if x.get("backup") else "", ""])
         (batch/"SUMMARY.txt").write_text("\n".join(lines),encoding="utf-8")
@@ -180,7 +180,7 @@ def run_batch(installation, sources, out, mode, apply, options, emit, stop=None,
                         apply=apply,local_identity=options.local_identity,do_shader=options.shader,
                         do_audio=options.audio,do_animation=options.animation,serverdir=installation.runtime,
                         legacy_root=options.legacy_root,only=set() if job_mode=="server" else None,log=modlog,progress=progress,
-                        resources_cache=shared,cache_dir=out/"V30-SCAN-CACHE",force_copy=source.parent!=installation.mods,server_path=options.server_path)
+                        resources_cache=shared,cache_dir=out/"V30-SCAN-CACHE",force_copy=source.parent!=installation.mods,server_path=options.server_path,installed_mods_dir=installation.mods)
                 if apply and r["status"].startswith("COMPLETED"):
                     # Avoid reinstalling an unchanged live mod. Only discard a fresh, identical working copy.
                     c=r["counts"]
