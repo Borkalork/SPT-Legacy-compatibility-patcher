@@ -1,41 +1,34 @@
-# V44 compatibility expansion — development only
+# V44 development — Eco and WTT compatibility expansion
 
-Target: SPT 5.0.1 with the user's installed WTT CommonLib 4.x. Forge inventory verified on December 29, 2026: six author listings, three collaborative listings on [the Forge profile](https://sp-mod.com/index.php/user/82679/eco#mods).
+Target: SPT 5.0.1 + the user's locally installed WTT CommonLib 4.0.x. This is a development branch, not a release. V43 on main is unchanged.
 
-| Mod | Forge version | Upstream SPT | GUID | Existing V43 evidence |
-| --- | --- | --- | --- | --- |
-| [Barrett-MRAD](https://sp-mod.com/mod/3599/barrett-mrad) | 1.0.1 | 4.1.6 | `com.eco.mrad` | No documented prior batch; needs original files |
-| [WTT-Legends](https://sp-mod.com/mod/3422/wtt-legends) | 1.3.0 | 4.1.7 | `com.wtt.legends` | Earlier batch recognized; current release unverified |
-| [Russian Special Forces Pack](https://sp-mod.com/mod/3035/russian-special-forces-pack) | 2.0.2 | 4.1.6 | `com.wtt.russiansfpack` | No documented prior batch; needs original files |
-| [Eco's WW2 Pack](https://sp-mod.com/mod/2884/ecos-ww2-pack) | 2.0.0 | 4.1.2 | `com.wtt.ecoww2pack` | Earlier batch recognized; current release unverified |
-| [Franchi SPAS-12](https://sp-mod.com/mod/2883/franchi-spas-12) | 1.0.2 | 4.1.2 | `com.wtt.franchispas12` | No documented prior batch; needs original files |
-| [Eco's Attachment Emporium](https://sp-mod.com/mod/2882/ecos-attachment-emporium) | 3.1.0 | 4.1.6 | `com.wtt.ecoattachmentemporium` | Earlier batch recognized; current release unverified |
-| [WTT Clothing and Gear (CAG)](https://sp-mod.com/mod/2875/wtt-clothing-and-gear-cag) | 1.2.0 | 4.1.7 | `com.wtt.cag` | No documented prior batch; needs original files |
-| [WTT Content Backport](https://sp-mod.com/mod/2512/wtt-content-backport) | 2.0.7 | 4.1.7 | `com.wtt.contentbackport` | No documented prior batch; needs original files |
-| [WTT Armory](https://sp-mod.com/mod/2246/wtt-armory) | 3.0.0 | 4.1.7 | `com.wtt.armory` | Earlier batch recognized; current release unverified |
+## Exact original archive audit
 
-## First implementation
+Seven author-hosted release archives were downloaded privately for development. All size checks and 7-Zip header CRC checks passed. Only metadata/manifest inspection was performed; no vendor DLL was executed.
 
-The new diagnostic matches known catalog aliases against the actual batch report. Full batches write `V44-CATALOG-COVERAGE.txt`. This is not a new compatibility fix; it is an explicit inventory and evidence tracker that does not change the existing per-mod repair guards. A folder alias cannot confirm the GUID or version. Missing, skipped, failed and ambiguous matches remain visible.
+| Release | Original server GUID | Release / assembly version | Declared bundles | Client companion |
+| --- | --- | --- | ---: | --- |
+| Barrett MRAD | com.eco.mrad | 1.0.1 / 1.0.1 | 11 | none in archive |
+| Eco WW2 Pack | com.wtt.ecoww2pack | 2.0.0 / 2.0.0 | 44 | none in archive |
+| Franchi SPAS-12 | com.wtt.franchispas12 | 1.0.2 / 1.0.1 | 9 | none in archive |
+| Russian SF Pack | com.eco.russiansfpack | 2.0.2 / 2.0.2 | 137 | none in archive |
+| WTT Legends | com.wtt.legends | 1.3.0 / 1.3.0 | 90 | WTT-LegendsClient |
+| WTT CAG | com.wtt.cag | 1.2.0 / 1.2.0 | 351 | WTT-CAG |
+| WTT Armory | com.wtt.armory | 3.0.0 / 2.0.5 | 827 | WTT-ArmoryClient |
 
-You can also audit an existing V43 batch without modifying anything:
+All seven manifests have their declared files. Armory has one undeclared bundle file; V44 reports and preserves it instead of assuming its dependency graph. The Franchi and Armory embedded assembly versions differ from the release labels; actual installed metadata is the source of truth. Attachment Emporium and Content Backport are existing support targets; the user requested no duplicate download or fresh audit of them.
 
-```sh
-python patcher/compatibility_catalog.py "PATH/TO/SUMMARY.json"
-```
+## First compatibility implementation
 
-Six synthetic regression tests passed for catalog completeness, aliases, unknown/missing records, duplicate matches and malformed input.
+- CAG declares Content Backport ^2.0.5 in its actual metadata. Before conversion, require exactly one installed original or deterministic V43-local Backport GUID, a verified version inside that range, and metadata declaring compatibility with the selected SPT release. If needed, update only that dependency GUID, preserve its version range, and reparse the output metadata. Missing, ambiguous, stale or unverified dependencies block CAG staging. Preserve the original Backport provider GUID during later conversions so batch order cannot invalidate this dependency. A previously locally renamed provider is not automatically renamed back.
+- Conflict scanning now recognizes JSONC custom item definitions without rewriting files: 14 actual CAG JSONC custom-item files parsed, 260 recognized item definitions.
+- Armory, CAG and Legends server reports explicitly require separate original client-plugin review. V44 does not rewrite or install their vendor client assemblies. Their original client plugins reference legacy spt-reflection and need actual 5.0.1 client testing.
+- Archive inspection corrected the Russian SF GUID. Catalog folder matches are still only diagnostic.
 
-## Acceptance checklist for each original mod
+## Validation and remaining work
 
-- [ ] User supplies the unmodified original release from the author and its applicable dependency list.
-- [ ] Verify the actual local mod GUID, version, manifest and server DLL against the installed SPT 5.0.1 assemblies and CommonLib 4.x.
-- [ ] Run static diagnostics without applying changes. Review unresolved references, conflicts and skipped assets; never force a repair based on a folder alias.
-- [ ] Stage supported repairs with backups and compare before/after manifests and asset identities; preserve original assets.
-- [ ] Test load, trader/inventory/gunsmith previews, equip, ADS and animations, audio, relevant quests, and raid stability as applicable. For clothing and gear, test wearables and the original client plugin separately.
-- [ ] Verify repeat runs and restore behavior, and test supported dependency combinations. Content Backport and CAG need particularly careful dependency and duplicate-ID checks; do not assume legacy content is necessary on SPT 5.0.1.
-- [ ] Mark confirmed results by exact release; do not publish blanket support.
+156 Python unit tests passed (146 inherited/catalog tests, 10 new). The seven original server DLLs also passed an in-memory same-size metadata rewrite and reparse with **mock target API evidence**; that does NOT establish SPT 5.0.1 API compatibility. No game or installed 5.0.1 server assemblies are present in this workspace.
 
-No third-party mod files, game assets or code are included. Users must obtain the original files under their applicable terms. Use official compatible updates when available.
+Next: run the existing real-target API checks with the user's local SPT 5.0.1 and CommonLib, then scan/stage all bundles using their current game shader and database references. Check unresolved APIs, bundle dependencies, wearable rendering, inventory/trader/gunsmith preview, ADS, animations, audio, applicable quests, and raid stability. Test restore and rerun. Do not mark any of these exact releases fully compatible until tested in game.
 
-V43 on main remains unchanged. This branch is not a release and its bundled V43 ZIP has not been rebuilt.
+Only original patcher source, tests and diagnostic documentation are committed. No mod archives, original mod code, game assets, or modified mod outputs are included. Users supply originals; official upgrades take precedence.
