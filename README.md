@@ -26,7 +26,13 @@ The exact `SPT-Legacy-Patcher-V43.exe` (47.60 MiB) was submitted to VirusTotal o
 
 **Initial completed scan: 4/69 security vendors flagged the executable.** The four detections were Bkav Pro, CrowdStrike Falcon, Google, and Ikarus. Microsoft, Malwarebytes, Bitdefender, ESET, and Kaspersky reported no detection. ClamAV timed out, and four engines could not process the file type.
 
-The detections have not been independently established as false positives. I am publishing the complete report for transparency and recommend not running the portable EXE until the detections are investigated. The source code and source ZIP remain available for independent inspection; this scan applies only to the exact EXE above, not the source ZIP. VirusTotal results may change as engines update.
+### Why might antivirus software flag this patcher?
+
+**These are suspected false positives, not confirmed malware findings.** The patcher is designed to scan local SPT installations, inspect and modify mod DLLs and asset bundles, generate compatibility files, and compile a local compatibility plugin. The portable executable also bundles a private Python runtime and extracts its packaged components. These legitimate operations can resemble behaviors that antivirus heuristics associate with malware, especially in an unsigned or unfamiliar standalone executable.
+
+This is the working explanation, not a verified determination of what triggered each engine. The four detections are being treated seriously. The 140 passing regression tests verify functionality, not malware safety.
+
+I am publishing the complete report, exact checksum and source code so anyone can independently inspect the project. Until the detections are investigated, I recommend not running the portable EXE. Do not disable your antivirus or bypass a warning. The scan applies only to the exact EXE above, not the source ZIP, which is available for inspection. VirusTotal results may change as engines update.
 
 ## Found a bug? Want another legacy mod supported?
 
@@ -114,7 +120,7 @@ WTT-ServerCommonLib is a dependency and is left unchanged. **Denmarino.MP5K is n
 ## Install and run
 
 1. Obtain a legitimate SPT 5.0 installation, any required WTT CommonLib 4.x dependency, and the original mods from their creators. Install each mod as instructed by its author.
-2. Run the portable V43 EXE if you have it, or extract the source ZIP into a separate folder **outside live mods** and double-click `START-PATCHER.cmd`.
+2. The portable V43 EXE is pending investigation of the antivirus detections noted above. The source ZIP is available for independent inspection; after reviewing it, extract it into a separate folder **outside live mods** and double-click `START-PATCHER.cmd`.
 3. First-time setup may require internet and the Microsoft .NET 10 SDK. The portable version includes private Python/Tk and dependencies but may prompt to retrieve the pinned audio toolkit if a verified FMOD library isn't available.
 4. Confirm the detected SPT installation, or browse to the folder containing `SPT_Runtime` (or `SPT_Runtime` itself).
 5. Close Tarkov, the SPT server and TCF. Click **Repair & install all** and confirm.
