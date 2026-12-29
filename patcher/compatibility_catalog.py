@@ -40,7 +40,7 @@ CATALOG = [
         "name": "Russian Special Forces Pack",
         "version": "2.0.2",
         "spt": "4.1.6",
-        "guid": "com.wtt.russiansfpack",
+        "guid": "com.eco.russiansfpack",
         "creator": "Eco",
         "url": "https://sp-mod.com/mod/3035/russian-special-forces-pack",
         "aliases": [
@@ -115,7 +115,7 @@ CATALOG = [
             "WTT-Backport",
             "WTTContentBackport"
         ],
-        "previously_processed": False
+        "previously_processed": True
     },
     {
         "name": "WTT Armory",
