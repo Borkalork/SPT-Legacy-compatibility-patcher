@@ -162,6 +162,12 @@ WTT community members have accused my patcher of enabling license violations, pe
 
 This is an optional local compatibility patcher, not a redistribution of anyone else's mods. Users supply their own original files and must respect their respective licenses. I welcome specific technical and licensing criticism, but I do not encourage harassment of anyone involved.
 
+### The right-to-repair principle
+
+Would you rather take your car to a shop, wait a week and spend a bunch of money getting it fixed, or repair it yourself, save money and get it running in a couple of days?
+
+That's the same principle behind this patcher. I believe players should have the option to repair compatibility problems in their own installations rather than wait indefinitely for official updates. This is an analogy about user choice, not a claim that right-to-repair laws override software licenses.
+
 ## Battlestate Games and Team 715
 
 I also think players deserve to know about the relationship between Battlestate Games and Team 715. This isn't something I made up because of a disagreement with the Forge.
