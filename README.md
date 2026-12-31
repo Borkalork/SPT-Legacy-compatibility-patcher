@@ -176,33 +176,23 @@ python -m unittest discover -s tests -v
 
 140 Python regression tests passed. For contributions and test expectations, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Why I'm hosting this on GitHub instead of the Forge
+## Why this project exists
 
-WTT community members have accused my patcher of enabling license violations, performing poorly, and claimed I harassed mod developers. I dispute that characterization. My disagreements were with Eco and Archangel, not the wider community. I was banned before I could properly explain my tool, and I believe favoritism and bias influenced that decision.
+I built this patcher after developers objected to my independent compatibility work. The disagreement with Eco and Archangel continued on the Escape from Unheard Discord, and I was banned from the Forge before I felt I had a fair opportunity to explain how the tool works. I dispute the accusations against this project and believe the moderation was biased. My disagreement is with the individuals involved, not the wider modding community.
 
-This is an optional local compatibility patcher, not a redistribution of anyone else's mods. Users supply their own original files and must respect their respective licenses. I welcome specific technical and licensing criticism, but I do not encourage harassment of anyone involved.
+## Defending our work
 
-### The right-to-repair principle
+The distinction is simple: **we distribute a patcher, not someone else's mod.**
 
-Would you rather take your car to a shop, wait a week and spend a bunch of money getting it fixed, or repair it yourself, save money and get it running in a couple of days?
+- Users must supply their own original mods, legitimate SPT installation, and required dependencies.
+- Repairs are performed locally using the user's installed game files and supported CommonLib APIs. No original mod archives, game assets, or patched vendor outputs are included.
+- V44 targets SPT 5.0.1, including older supported WTT/Eco mod layouts. The maintainer tested Beta 7 and confirmed it was functional before promoting it to V44 Final.
+- The patcher is free, open source, and intended as a stopgap until the original developers release official updates. We actively encourage those updates.
+- Users must respect the original licenses and must not redistribute patched mods without the necessary rights. Technical or licensing concerns can be raised through [GitHub Issues](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues).
 
-That's the same principle behind this patcher. I believe players should have the option to repair compatibility problems in their own installations rather than wait indefinitely for official updates. This is an analogy about user choice, not a claim that right-to-repair laws override software licenses.
+The principle is the same as repairing your own car instead of waiting for a shop: users should have a choice to repair compatibility problems in their own installations. That analogy does not override software licenses.
 
-## Battlestate Games and Team 715
-
-I also think players deserve to know about the relationship between Battlestate Games and Team 715. This isn't something I made up because of a disagreement with the Forge.
-
-Babel reported in 2022 that Battlestate Games partnered with Team 715, that Nikita Buyanov and the group's leader promoted each other's work, and that the group's leader announced plans to fight against Ukrainian forces. PC Gamer has covered photographs of Buyanov with the group and references to it inside Tarkov. UNITED24 Media reported in December 2025 that Battlestate leadership helped raise funds for Russian military equipment.
-
-Here are the sources so you can read them yourself:
-
-- [Babel: Battlestate Games and Team 715 (2022)](https://babel.ua/en/texts/80120-escape-from-tarkov-and-war-thunder-developers-keep-silent-about-the-war-and-stay-friends-with-the-occupiers-world-of-tanks-creators-are-still-on-the-russian-market-trying-to-please-everyone-and-save-p)
-- [PC Gamer: Battlestate Games and its ties to Russian war supporters (November 2025)](https://www.pcgamer.com/games/fps/escape-from-tarkov-fans-are-scrutinizing-alleged-sympathies-for-the-russian-invasion-of-ukraine-within-battlestate-games-if-i-could-refund-it-i-would/)
-- [UNITED24 Media: Team 715 ties and military fundraising (December 2025)](https://united24media.com/latest-news/escape-from-tarkov-gaming-studio-faces-backlash-over-ties-to-russian-paramilitary-supporters-14006)
-
-I find those connections unacceptable. I haven't found financial records proving that SPT or the Forge itself sends money to Team 715, or tracing specific game purchases to the group. My criticism of Forge moderation is separate from those financial questions.
-
-My patcher is independent of Battlestate Games, SPT, and the Forge.
+We stand behind the work we've done. Judge the patcher by its code, reproducible results, and documented limitations. Please keep disagreements technical and do not harass or target mod creators or their communities.
 
 ## License and attribution
 
