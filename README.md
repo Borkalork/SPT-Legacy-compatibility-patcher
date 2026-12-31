@@ -1,4 +1,22 @@
-# SPT Legacy Compatibility Patcher — V43 FINAL
+# SPT Legacy Compatibility Patcher — V44 FINAL
+
+**SPT 5.0.1 • CommonLib 4.0 • Windows x64 • Free and open source**
+
+V44 Beta 7 was reported functional by the maintainer and has been promoted to the final V44 build. The final source ZIP is byte-identical to Beta 7; the launcher retains its tested Beta 7 label.
+
+## Download V44
+
+- **[V44 Final source ZIP](SPT-Legacy-Patcher-V44-Final-Source.zip?raw=true)** — current recommended source download.
+- [V44 Beta 7 source ZIP](SPT-Legacy-Patcher-V44-Beta7-Source.zip?raw=true) — archived prerelease source, identical payload.
+- [SHA-256 checksums](SHA256SUMS-V44.txt) · [V44 release notes and installation](V44-FINAL.md) · [Report bugs](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
+
+The portable release asset upload is pending confirmation. The source ZIP is the V44 code; the older `patcher/` tree and V43 ZIP are historical until the tree is updated.
+
+**You must supply your own original mods.** This is a local compatibility tool and temporary stopgap; official upstream updates are encouraged. No original mods, game assets or modified vendor outputs are distributed. The maintainer's local test is not a universal compatibility or security certification. CAG fallback surfaces may look different from the originals.
+
+## V43 historical documentation
+
+### V43 FINAL (historical)
 
 **SPT 5.0.0 / 5.0.1 • Windows x64 • Free and open source**
 
