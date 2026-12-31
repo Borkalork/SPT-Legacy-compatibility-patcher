@@ -10,7 +10,9 @@ V44 Beta 7 was reported functional by the maintainer and has been promoted to th
 - [V44 Beta 7 source ZIP](SPT-Legacy-Patcher-V44-Beta7-Source.zip?raw=true) — archived prerelease source, identical payload.
 - [SHA-256 checksums](SHA256SUMS-V44.txt) · [V44 release notes and installation](V44-FINAL.md) · [Report bugs](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/issues)
 
-The portable release asset upload is pending confirmation. The source ZIP is the V44 code; the older `patcher/` tree and V43 ZIP are historical until the tree is updated.
+**[Download V44 Final portable ZIP](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/releases/download/v44-final/SPT-Legacy-Patcher-V44-Final-Portable.zip)** · [Official project release](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/releases/tag/v44-final) · [Release asset checksums](https://github.com/Borkalork/SPT-Legacy-compatibility-patcher/releases/download/v44-final/SHA256SUMS-V44-Final.txt)
+
+The source ZIP is the V44 code; the older `patcher/` tree and V43 ZIP are historical until the tree is updated.
 
 **You must supply your own original mods.** This is a local compatibility tool and temporary stopgap; official upstream updates are encouraged. No original mods, game assets or modified vendor outputs are distributed. The maintainer's local test is not a universal compatibility or security certification. CAG fallback surfaces may look different from the originals.
 
