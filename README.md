@@ -158,19 +158,9 @@ python -m unittest discover -s tests -v
 
 ## Why I'm hosting this on GitHub instead of the Forge
 
-I was banned from the Forge following a dispute over whether I needed permission from individual mod creators to develop this compatibility patcher. The disagreement continued in the Escape from Unheard Discord, where moderators asked for the argument to stop.
+WTT community members have accused my patcher of enabling license violations, performing poorly, and claimed I harassed mod developers. I dispute that characterization. My disagreements were with Eco and Archangel, not the wider community. I was banned before I could properly explain my tool, and I believe favoritism and bias influenced that decision.
 
-On December 30, 2026, a Discord message from EpicRangeTime accused the patcher of enabling license violations, doing a poor job, and claimed that I had harassed developers who refused to use it.
-
-I don't understand why these individuals are portraying themselves as the victims. My disagreements were with Eco and Archangel, not the wider modding community. Before I could properly explain how my tool worked, I was banned. In my opinion, that decision reflected favoritism and bias rather than a fair evaluation of the project.
-
-The patcher is an independent, optional compatibility tool using MIT-licensed WTT CommonLib. Users must obtain their own original mods from their creators. The patcher operates locally and does not distribute original mod assets. Neither CommonLib's license nor the patcher's MPL-2.0 license overrides third-party mod licenses. Users must respect applicable license terms, including restrictions on modification and redistribution.
-
-I do not expect mod developers to adopt my patcher. It is a stopgap for players waiting for official updates, and I recommend using official compatible releases when available.
-
-If you believe there is a specific licensing violation or technical defect, identify the relevant license provision, code or reproducible behavior. The source is publicly available, and technical bug reports are welcome through GitHub Issues.
-
-I do not encourage anyone to harass, threaten, or attack the developers or moderators involved. The project should be judged on its code, functionality, limitations and transparency.
+This is an optional local compatibility patcher, not a redistribution of anyone else's mods. Users supply their own original files and must respect their respective licenses. I welcome specific technical and licensing criticism, but I do not encourage harassment of anyone involved.
 
 ## Battlestate Games and Team 715
 
