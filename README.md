@@ -158,40 +158,19 @@ python -m unittest discover -s tests -v
 
 ## Why I'm hosting this on GitHub instead of the Forge
 
-I was banned after building a tool to help people use older mods on newer versions of SPT. I was told I needed permission from individual mod creators and that I refused to listen. I disagree with that reasoning.
+I was banned from the Forge following a dispute over whether I needed permission from individual mod creators to develop this compatibility patcher. The disagreement continued in the Escape from Unheard Discord, where moderators asked for the argument to stop.
 
-I'm not uploading anyone else's mods. You have to download them from their original creators, install them yourself, and run my patcher locally. I use WTT CommonLib as an open-source dependency. Its license does not give me ownership of anyone else's assets, and I've never claimed that it does.
+On December 30, 2026, a Discord message from EpicRangeTime accused the patcher of enabling license violations, doing a poor job, and claimed that I had harassed developers who refused to use it.
 
-### Moderator bias, favoritism, and gatekeeping
+I don't understand why these individuals are portraying themselves as the victims. My disagreements were with Eco and Archangel, not the wider modding community. Before I could properly explain how my tool worked, I was banned. In my opinion, that decision reflected favoritism and bias rather than a fair evaluation of the project.
 
-From my experience, the Forge's handling of this project shows favoritism toward established creators and a lack of willingness to understand what a new developer is actually building. Instead of judging the patcher on what it does, the discussion centered on permission and the objections of established creators.
+The patcher is an independent, optional compatibility tool using MIT-licensed WTT CommonLib. Users must obtain their own original mods from their creators. The patcher operates locally and does not distribute original mod assets. Neither CommonLib's license nor the patcher's MPL-2.0 license overrides third-party mod licenses. Users must respect applicable license terms, including restrictions on modification and redistribution.
 
-I respect the work that goes into making mods. That doesn't mean I agree with gatekeeping independent compatibility tools or treating new developers as though their work is automatically less legitimate. If there's a specific licensing problem with my code, show me what it is. The source is available for anyone to inspect.
+I do not expect mod developers to adopt my patcher. It is a stopgap for players waiting for official updates, and I recommend using official compatible releases when available.
 
-### Continued permission dispute in the Escape from Unheard Discord
+If you believe there is a specific licensing violation or technical defect, identify the relevant license provision, code or reproducible behavior. The source is publicly available, and technical bug reports are welcome through GitHub Issues.
 
-The situation went beyond the Forge. In the Escape from Unheard Discord, another user, Archangel, challenged me over whether I needed permission to develop this patcher. Discord moderators told both of us to drop the argument. In my experience, instead of letting the matter end there, Eco then joined the Discord through Archangel and continued the same argument about permission. I felt singled out and personally attacked over a tool that I had spent 43 versions developing, testing and improving.
-
-**Follow-up, December 29, 2026:** A screenshot of the Discord exchange shows a moderator repeatedly asking for the argument to stop. Archangel continued responding and described this README using a derogatory mental-health label. The exchange was heated on both sides: the screenshot also shows a quoted insulting reply and Archangel stating that they had been pinged in another channel. The moderator subsequently reported that a mute had been applied and asked everyone to stop escalating. I am documenting this because I want criticism of the patcher to focus on its actual code and licensing, rather than personal insults. I do not encourage anyone to contact or harass the people involved.
-
-Here is what I think keeps getting overlooked:
-
-- **This is a local compatibility patcher, not a redistribution of anyone's mod.** It does not ship Eco's mod files, assets or code. You must obtain the original mod from its creator and supply it yourself.
-- The patcher operates on the files in your own installation to make supported older mods compatible with SPT 5.0.1. It is not a replacement for the original mod and does not work without the original files.
-- Uploading or distributing a patched copy of somebody else's mod is a separate matter. Do not redistribute patched third-party mods without the rights required by their original licenses. This project does not authorize that.
-- The patcher's own source is released under MPL-2.0, and WTT CommonLib is an open-source dependency. Neither license grants ownership of third-party mods or overrides their terms. My position is that distributing an independent local patching tool is different from distributing someone else's modified work.
-
-**The patcher is a stopgap, not a competitor.** I actively encourage original mod creators to update their mods. When an official compatible update is available, I recommend using that version instead. Nothing about this project prevents a creator from updating their own work, and I would much rather see official updates than have users rely on compatibility repairs indefinitely.
-
-What frustrates me is the effort spent challenging an independent developer for trying to keep older mods usable while players are waiting for official updates. In my opinion, that feels more like gatekeeping than constructive technical criticism. If an author does not want users to depend on a local compatibility tool, releasing an official compatible update is the most constructive solution. Until then, I do not think players should be criticized simply for trying to keep the mods they already use working.
-
-To Eco and Archangel: If you genuinely believe this project violates a license or GitHub's policies, identify the exact provision and the relevant code or behavior, and use [GitHub's reporting process](https://support.github.com/contact/report-abuse) where appropriate. The source is public for anyone to examine. Repeating the same accusations in Discord is not evidence of a violation. In my opinion, Eco and Archangel are acting like egotistical morons over an independent local patcher. If what you are saying is true, report the GitHub repository and show the evidence. Until then, shut the fuck up about this project and let the people trying to fix compatibility problems get on with their work. If you would rather players use your official updates, release them when you can.
-
-I welcome specific technical criticism and good-faith licensing concerns. I do not welcome personal attacks or attempts to reignite the argument in other communities.
-
-I built this because I wanted to keep older mods playable. I'm not stopping anyone from updating their own work, taking credit for their mods, or distributing copies of them. I believe new developers deserve the same fair treatment as established ones.
-
-This project will stay on GitHub. If you want to contribute, report bugs, or improve compatibility, you're welcome here. Criticize the decisions and the code, not people personally.
+I do not encourage anyone to harass, threaten, or attack the developers or moderators involved. The project should be judged on its code, functionality, limitations and transparency.
 
 ## Battlestate Games and Team 715
 
